@@ -4,6 +4,7 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import teamRoutes from "./routes/teamRoutes.js";
 
 const app = express();
 
@@ -23,6 +24,12 @@ app.use(
   "/api/notifications",
   notificationRoutes,
 );
+app.use("/api/teams", teamRoutes);
+app.use(
+  "/api/notifications",
+  notificationRoutes,
+);
+app.use("/api/teams", teamRoutes);
 
 app.get("/api/health", (request, response) => {
   response.status(200).json({
