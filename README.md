@@ -149,6 +149,26 @@ npm run dev
 
 The frontend runs at `http://localhost:5173`. The backend uses the port configured in `server/.env`.
 
+## Team Management API
+
+All team routes require the following header:
+
+Authorization: Bearer <token>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/teams` | Create a team |
+| GET | `/api/teams` | Retrieve all teams |
+| GET | `/api/teams/:id` | Retrieve a specific team |
+| PUT | `/api/teams/:id` | Update a team |
+| DELETE | `/api/teams/:id` | Delete a team |
+| PATCH | `/api/teams/:id/members/:userId/role` | Update a member role |
+| DELETE | `/api/teams/:id/members/:userId` | Remove a team member |
+
+Team creation uses `teamName`, `projectTitle`, `course`, `section`, `maxMembers`, and `progress`.
+
+Team updates, deletion, role changes, and member removal are restricted to the team leader. Protected routes return `401 Unauthorized` when no valid JWT is provided.
+
 ## Team Seeker Join Request API
 
 All join-request routes require this header:

@@ -226,3 +226,48 @@ I reviewed the suggested code, added it to the existing UniLink structure, teste
 
 - `C03`
 - `A03`
+
+### Daniah Aljufri – Team Leader
+
+#### AI Tools Used
+
+- ChatGPT
+
+#### Purpose of Use
+
+- Planning the Team MongoDB model and protected Team REST API.
+- Generating and refining the Team controller and routes.
+- Explaining Express, MongoDB, JWT authentication, and Git workflow.
+- Troubleshooting route integration and backend testing.
+
+#### Files Affected
+
+- `server/models/Team.js`
+- `server/controllers/teamController.js`
+- `server/routes/teamRoutes.js`
+- `server/app.js`
+
+#### Responsible Use and Modifications
+
+I reviewed and adapted the AI-assisted suggestions to match the UniLink project structure and the agreed Team model fields. I tested the code locally and verified that the backend routes were connected correctly.
+
+#### Verification
+
+- Ran `node --check` on the Team API files.
+- Confirmed `GET /api/health` returns `200 OK`.
+- Confirmed `GET /api/teams` returns `401 Unauthorized` without authentication.
+- Confirmed the Team routes are mounted in `server/app.js`.
+- Committed and pushed the Team API branch.
+- Reviewed the related pull request changes.
+
+#### Usage Log
+
+| ID | Tool (model) | Date | Purpose | Files affected | Modifications and verification |
+| --- | --- | --- | --- | --- | --- |
+| C04 | ChatGPT | 4 December 2026 | Planning, explaining, and testing the Team API implementation | Team model, controller, routes, and app integration | Reviewed the suggestions, adapted them to UniLink, ran syntax checks, and tested the backend routes |
+| A04 | ChatGPT | 4 December 2026 | Generating and refining intermediate code for the Team API | `server/models/Team.js`, `server/controllers/teamController.js`, `server/routes/teamRoutes.js`, `server/app.js` | Integrated and modified the suggestions, then verified the files with `node --check` and API tests |
+
+#### Evidence IDs
+
+- `C04`
+- `A04`
