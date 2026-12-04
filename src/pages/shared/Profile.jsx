@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { apiRequest } from "../../api/client";
 import {
   Bookmark,
   Compass,
@@ -98,24 +99,64 @@ const sidebarItemsByArea = {
 };
 
 const majorOptions = [
-  { value: "software-engineering", label: "Software Engineering" },
-  { value: "computer-science", label: "Computer Science" },
-  { value: "computer-engineering", label: "Computer Engineering" },
-  { value: "information-systems", label: "Information Systems" },
-  { value: "electrical-engineering", label: "Electrical Engineering" },
-  { value: "mechanical-engineering", label: "Mechanical Engineering" },
-  { value: "chemical-engineering", label: "Chemical Engineering" },
-  { value: "civil-engineering", label: "Civil Engineering" },
-  { value: "aerospace-engineering", label: "Aerospace Engineering" },
-  { value: "industrial-engineering", label: "Industrial Engineering" },
-  { value: "petroleum-engineering", label: "Petroleum Engineering" },
-  { value: "architecture", label: "Architecture" },
   { value: "accounting", label: "Accounting" },
+  { value: "accounting-corporate-finance", label: "Accounting and Corporate Finance" },
+  { value: "actuarial-science-financial-mathematics", label: "Actuarial Science and Financial Mathematics" },
+  { value: "aerospace-engineering", label: "Aerospace Engineering" },
+  { value: "applied-mathematics-ai", label: "Applied Mathematics and AI" },
+  { value: "architecture", label: "Architecture" },
+  { value: "architectural-engineering", label: "Architectural Engineering" },
+  { value: "artificial-intelligence-cybersecurity", label: "Artificial Intelligence and Cybersecurity" },
+  { value: "bioengineering", label: "Bioengineering" },
+  { value: "business-analytics-ai", label: "Business Analytics and Artificial Intelligence" },
+  { value: "chemical-engineering", label: "Chemical Engineering" },
+  { value: "chemistry", label: "Chemistry" },
+  { value: "civil-engineering", label: "Civil Engineering" },
+  { value: "computer-engineering", label: "Computer Engineering" },
+  { value: "computer-science", label: "Computer Science" },
+  { value: "control-instrumentation-engineering", label: "Control and Instrumentation Engineering" },
+  { value: "data-science-engineering", label: "Data Science and Engineering" },
+  { value: "digital-social-media-marketing", label: "Digital and Social Media Marketing" },
+  { value: "electrical-engineering", label: "Electrical Engineering" },
+  { value: "electrical-engineering-physics", label: "Electrical Engineering and Physics" },
+  { value: "environmental-science-engineering", label: "Environmental Science and Engineering" },
   { value: "finance", label: "Finance" },
+  { value: "finance-financial-engineering", label: "Finance and Financial Engineering" },
+  { value: "fintech-entrepreneurship", label: "FinTech and Entrepreneurship" },
+  { value: "geology", label: "Geology" },
+  { value: "geophysics", label: "Geophysics" },
+  { value: "human-resource-management", label: "Human Resource Management" },
+  { value: "industrial-systems-engineering", label: "Industrial and Systems Engineering" },
+  { value: "integrated-design", label: "Integrated Design" },
   { value: "management", label: "Management" },
+  { value: "management-information-systems", label: "Management Information Systems" },
   { value: "marketing", label: "Marketing" },
+  { value: "materials-science-engineering", label: "Materials Science and Engineering" },
+  { value: "mathematics", label: "Mathematics" },
+  { value: "mechanical-engineering", label: "Mechanical Engineering" },
+  { value: "mining-science-engineering", label: "Mining Science and Engineering" },
+  { value: "operations-supply-chain", label: "Operations and Supply Chain" },
+  { value: "petroleum-engineering", label: "Petroleum Engineering" },
+  { value: "physics", label: "Physics" },
+  { value: "semiconductor-design-engineering", label: "Semiconductor Design and Engineering" },
+  { value: "smart-sustainable-cities", label: "Smart and Sustainable Cities" },
+  { value: "software-engineering", label: "Software Engineering" },
+  { value: "information-systems", label: "Information Systems" },
+  { value: "industrial-engineering", label: "Industrial Engineering" },
 ];
+function normalizeMajor(major) {
+  if (!major) return "";
 
+  const normalized = major.trim().toLowerCase();
+
+  const match = majorOptions.find(
+    (option) =>
+      option.value === normalized ||
+      option.label.toLowerCase() === normalized
+  );
+
+  return match ? match.value : major;
+}
 function Profile({ userName = "Student Name" }) {
   const [activeArea, setActiveArea] = useState("Find a Team");
 
@@ -129,6 +170,42 @@ function Profile({ userName = "Student Name" }) {
   });
 
   const [errors, setErrors] = useState({});
+  const [savedProfile, setSavedProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [apiError, setApiError] = useState("");
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const token =
+          sessionStorage.getItem("unilinkToken") ||
+          localStorage.getItem("unilinkToken");
+
+        const result = await apiRequest("/api/users/me", {
+          token,
+        });
+
+        const profile = {
+          fullName: result.user.fullName || "",
+          email: result.user.email || "",
+          major: normalizeMajor(result.user.major),
+          skills: result.user.skills || "",
+          interests: result.user.interests || "",
+          experience: result.user.experience || "",
+        };
+
+        setFormData(profile);
+        setSavedProfile(profile);
+      } catch (error) {
+        setApiError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProfile();
+  }, []);
 
   const sidebarItems = sidebarItemsByArea[activeArea];
 
@@ -179,27 +256,66 @@ function Profile({ userName = "Student Name" }) {
     return Object.keys(validationErrors).length === 0;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (loading || saving || !savedProfile) {
+      return;
+    }
+
+    setMessage("");
+    setApiError("");
 
     if (!validateForm()) {
       return;
     }
 
-    console.log("Profile saved:", formData);
+    setSaving(true);
+
+    try {
+      const token =
+        sessionStorage.getItem("unilinkToken") ||
+        localStorage.getItem("unilinkToken");
+
+      const result = await apiRequest("/api/users/me", {
+        method: "PUT",
+        token,
+        body: {
+          fullName: formData.fullName,
+          major: formData.major,
+          skills: formData.skills,
+          interests: formData.interests,
+          experience: formData.experience,
+        },
+      });
+
+      const updatedProfile = {
+        fullName: result.user.fullName || "",
+        email: result.user.email || "",
+        major: normalizeMajor(result.user.major),
+        skills: result.user.skills || "",
+        interests: result.user.interests || "",
+        experience: result.user.experience || "",
+      };
+
+      setFormData(updatedProfile);
+      setSavedProfile(updatedProfile);
+      setMessage("Profile updated successfully.");
+    } catch (error) {
+      setApiError(error.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleCancel = () => {
-    setFormData({
-      fullName: userName === "Student Name" ? "" : userName,
-      email: "",
-      major: "",
-      skills: "",
-      interests: "",
-      experience: "",
-    });
+    const handleCancel = () => {
+    if (savedProfile && !saving) {
+      setFormData({ ...savedProfile });
+    }
 
     setErrors({});
+    setMessage("");
+    setApiError("");
   };
 
   return (
@@ -218,7 +334,14 @@ function Profile({ userName = "Student Name" }) {
             your fit.
           </p>
         </header>
+        {loading && <p>Loading profile...</p>}
+        {message && (
+          <p style={{ color: "green" }}>{message}</p>
+        )}
 
+        {apiError && (
+          <p style={{ color: "red" }}>{apiError}</p>
+        )}
         <form className="profile-form" onSubmit={handleSubmit} noValidate>
           <div className="profile-grid">
             <Input
@@ -237,6 +360,7 @@ function Profile({ userName = "Student Name" }) {
               value={formData.email}
               onChange={handleChange}
               required
+              readOnly
               error={errors.email}
             />
 
@@ -285,7 +409,12 @@ function Profile({ userName = "Student Name" }) {
           </p>
 
           <div className="profile-actions">
-            <Button type="submit">Save Profile</Button>
+            <Button
+              type="submit"
+              disabled={loading || saving || !savedProfile}
+            >
+              {saving ? "Saving..." : "Save Profile"}
+            </Button>
 
             <button
               className="profile-cancel"
