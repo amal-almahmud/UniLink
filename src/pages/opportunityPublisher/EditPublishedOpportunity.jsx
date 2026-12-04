@@ -1,6 +1,6 @@
 import "./CreateUniversityOpportunity.css";
 import "./PublishedOpportunityDetails.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import opportunityPublisherSidebarItems from "./opportunityPublisherSidebarItems";
@@ -10,15 +10,18 @@ import Select from "../../components/common/Select";
 import { undergraduateMajors, mxPrograms, phdPrograms } from "./kfupmPrograms";
 import Button from "../../components/common/Button";
 
-import { getPublisherOpportunities , updatePublisherOpportunity } from "./opportunityStorage";
+import {
+  getPublisherOpportunityById,
+  updatePublisherOpportunity,
+  withdrawPublisherOpportunity,
+} from "./opportunityStorage";
 
 function EditPublishedOpportunity() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const opportunities = getPublisherOpportunities();
-  const opportunity = opportunities.find(
-    (item) => item.id === id
-  );
+  const [opportunity, setOpportunity] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     title: opportunity?.title || "",
     description: opportunity?.description || "",
@@ -53,6 +56,61 @@ function EditPublishedOpportunity() {
     );
 
   const [formMessage, setFormMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  useEffect(() => {
+  let active = true;
+
+  async function loadOpportunity() {
+    setLoading(true);
+    setError("");
+    setOpportunity(null);
+
+    try {
+      const data = await getPublisherOpportunityById(id);
+
+      if (!active) return;
+
+      setOpportunity(data);
+
+      setFormData({
+        title: data.title || "",
+        description: data.description || "",
+        category: data.category || "",
+        opportunityType: data.opportunityType || "",
+        officialSource: data.officialSource || "",
+        registrationLink: data.registrationLink || "",
+        registrationInstructions: data.registrationInstructions || "",
+        eventDate: data.eventDate || "",
+        eventLocation: data.eventLocation || "",
+        registrationDeadline: data.registrationDeadline || "",
+        academicLevel: data.academicLevel || "",
+        studentYears: data.studentYears || [],
+        eligibleMajors: data.eligibleMajors || [],
+        majorsScope: data.majorsScope || "all",
+        requiredSkills: data.requiredSkills || [],
+        otherRequirements: data.otherRequirements || "",
+      });
+
+      setSelectedStatus(data.status || "draft");
+    } catch (error) {
+      if (active) {
+        setError(
+          error.message || "Unable to retrieve opportunity."
+        );
+      }
+    } finally {
+      if (active) {
+        setLoading(false);
+      }
+    }
+  }
+
+  loadOpportunity();
+
+  return () => {
+    active = false;
+  };
+  }, [id]);
   const handleChange = (event) => {
     const { name, value } = event.target;
   
@@ -202,16 +260,19 @@ function EditPublishedOpportunity() {
   };
   
   
-  const handleSaveChanges = () => {
-    
+  const handleSaveChanges = async () => {
+    if (isSubmitting) return;
+
     if (!opportunity || opportunity.status === "withdrawn") {
-        setFormMessage("Withdrawn opportunities cannot be edited.");
-        return;
+      setFormMessage("Withdrawn opportunities cannot be edited.");
+      return;
     }
-  
+
+    setFormMessage("");
+
     if (selectedStatus === "published") {
       const isValid = validateForm();
-  
+
       if (!isValid) {
         setFormMessage("Please correct the highlighted fields.");
         return;
@@ -219,46 +280,68 @@ function EditPublishedOpportunity() {
     } else {
       setErrors({});
     }
-  
+
+    setIsSubmitting(true);
+
     try {
-      updatePublisherOpportunity(id, {
-        ...formData,
-        status: selectedStatus,
-      });
-  
+      const updatedOpportunity = await updatePublisherOpportunity(
+        id,
+        {
+          ...formData,
+          status: selectedStatus,
+        }
+      );
+
+      setOpportunity(updatedOpportunity);
+      setSelectedStatus(updatedOpportunity.status);
       setFormMessage("Changes saved successfully!");
     } catch (error) {
       console.error("Error updating opportunity:", error);
-  
-      setFormMessage("Unable to save changes. Please try again.");
+
+      if (error.details) {
+        setErrors(error.details);
+      }
+
+      setFormMessage(
+        error.message ||
+        "Unable to save changes. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-  };  
+  };
   
-    const handleWithdraw = () => {
+  const handleWithdraw = async () => {
+    if (isSubmitting) return;
+
     if (!opportunity || opportunity.status !== "published") {
       return;
     }
-  
+
     const confirmed = window.confirm(
       "Are you sure you want to withdraw this opportunity? You will not be able to edit or restore it afterward."
     );
-  
+
     if (!confirmed) {
       return;
     }
-  
+
+    setIsSubmitting(true);
+    setFormMessage("");
+
     try {
-      updatePublisherOpportunity(id, {
-        status: "withdrawn",
-      });
-  
+      await withdrawPublisherOpportunity(id);
+
       navigate("/my-published-opportunities");
     } catch (error) {
       console.error("Error withdrawing opportunity:", error);
-  
+
       setFormMessage(
+        error.message ||
         "Unable to withdraw opportunity. Please try again."
       );
+    } finally {
+      setIsSubmitting(false);
     }
   };
   
@@ -274,7 +357,13 @@ function EditPublishedOpportunity() {
         >
             ← Back to My Posted Opportunities
         </Link>
-        {opportunity ? (
+        {loading ? (
+        <p>Loading opportunity...</p>
+      ) : error ? (
+        <p role="alert">{error}</p>
+      ) : opportunity?.status === "withdrawn" ? (
+        <p>Withdrawn opportunities cannot be edited.</p>
+      ) : opportunity ? (
           <>
             <h1>Edit Opportunity</h1>
             <p>Update your university opportunity information.</p>
@@ -596,8 +685,12 @@ function EditPublishedOpportunity() {
                 )}
 
                 <div className="opportunity-actions">
-                <Button type="button" onClick={handleSaveChanges}>
-                    Save Changes
+                <Button
+                  type="button"
+                  onClick={handleSaveChanges}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? "Processing..." : "Save Changes"}
                 </Button>
 
                 {opportunity.status === "published" && (
@@ -605,6 +698,7 @@ function EditPublishedOpportunity() {
                     type="button"
                     variant="secondary"
                     onClick={handleWithdraw}
+                    disabled={isSubmitting}
                     >
                     Withdraw Opportunity
                     </Button>

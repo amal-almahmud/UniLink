@@ -4,6 +4,7 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import opportunityRoutes from "./routes/opportunityRoutes.js";
 import teamRoutes from "./routes/teamRoutes.js";
 import joinRequestRoutes from "./routes/joinRequestRoutes.js";
 
@@ -25,6 +26,7 @@ app.use(
   "/api/notifications",
   notificationRoutes,
 );
+app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/teams", teamRoutes);
 app.use(
   "/api/join-requests",
