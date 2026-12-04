@@ -67,4 +67,23 @@
   .opportunity-card-actions a:hover {
     text-decoration: underline;
   }
+  .opportunity-delete-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #dc2626;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+ }
+
+  .opportunity-delete-button:hover:not(:disabled) {
+  text-decoration: underline;
+  color: #b91c1c;
+ }
+
+  .opportunity-delete-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+ }
   

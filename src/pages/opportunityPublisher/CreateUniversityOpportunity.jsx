@@ -16,7 +16,7 @@ import {
 } from "./kfupmPrograms";
 
 import {
-  getPublisherOpportunities,
+  searchPublisherOpportunities,
   savePublisherOpportunity,
 } from "./opportunityStorage";
 
@@ -40,18 +40,13 @@ function CreateUniversityOpportunity() {
     setSearchError("");
   };
 
-  const handleSearch = (event) => {
+  const handleSearch = async (event) => {
     event.preventDefault();
 
-    const title = searchTitle.trim().toLowerCase();
+    const title = searchTitle.trim();
+    const keywords = searchKeywords.trim();
 
-    const keywords = searchKeywords
-      .trim()
-      .toLowerCase()
-      .split(/[\s,]+/)
-      .filter(Boolean);
-
-    if (!title && keywords.length === 0 && !searchType) {
+    if (!title && !keywords && !searchType) {
       setSearchError(
         "Enter a title, keywords, or opportunity type to search."
       );
@@ -59,44 +54,27 @@ function CreateUniversityOpportunity() {
       return;
     }
 
-    const opportunities = getPublisherOpportunities();
-
-    const matches = opportunities.filter((opportunity) => {
-      if (opportunity.status !== "published") {
-        return false;
-      }
-
-      const opportunityTitle = (
-        opportunity.title || ""
-      ).toLowerCase();
-
-      const opportunityText = [
-        opportunity.title,
-        opportunity.description,
-        opportunity.category,
-        opportunity.opportunityType,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      const titleMatches =
-        !title || opportunityTitle.includes(title);
-
-      const keywordsMatch = keywords.every((keyword) =>
-        opportunityText.includes(keyword)
-      );
-
-      const typeMatches =
-        !searchType ||
-        opportunity.opportunityType === searchType;
-
-      return titleMatches && keywordsMatch && typeMatches;
-    });
-
-    setSearchResults(matches);
-    setHasSearched(true);
     setSearchError("");
+    setHasSearched(false);
+    setSearchResults([]);
+
+    try {
+      const matches = await searchPublisherOpportunities({
+        title,
+        keywords,
+        opportunityType: searchType,
+      });
+
+      setSearchResults(matches);
+      setHasSearched(true);
+    } catch (error) {
+      console.error("Error searching opportunities:", error);
+
+      setSearchError(
+        error.message || "Unable to search opportunities."
+      );
+      setHasSearched(false);
+    }
   };
 
   const continueToPost = () => {
@@ -143,6 +121,7 @@ function CreateUniversityOpportunity() {
 
   const [errors, setErrors] = useState({});
   const [formMessage, setFormMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -264,7 +243,9 @@ function CreateUniversityOpportunity() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
+
     const isValid = validateForm();
 
     if (!isValid) {
@@ -274,8 +255,11 @@ function CreateUniversityOpportunity() {
       return;
     }
 
+    setIsSubmitting(true);
+    setFormMessage("");
+
     try {
-      const newOpportunity = savePublisherOpportunity(
+      const newOpportunity = await savePublisherOpportunity(
         formData,
         "published"
       );
@@ -284,20 +268,30 @@ function CreateUniversityOpportunity() {
         `/published-opportunity/${newOpportunity.id}`
       );
     } catch (error) {
-      console.error(
-        "Error publishing opportunity:",
-        error
-      );
+      console.error("Error publishing opportunity:", error);
+
+      if (error.details) {
+        setErrors(error.details);
+      }
 
       setFormMessage(
+        error.message ||
         "Unable to publish opportunity. Please try again."
       );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setErrors({});
+    setFormMessage("");
+
     try {
-      const newOpportunity = savePublisherOpportunity(
+      const newOpportunity = await savePublisherOpportunity(
         formData,
         "draft"
       );
@@ -308,9 +302,16 @@ function CreateUniversityOpportunity() {
     } catch (error) {
       console.error("Error saving draft:", error);
 
+      if (error.details) {
+        setErrors(error.details);
+      }
+
       setFormMessage(
+        error.message ||
         "Unable to save draft. Please try again."
       );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -483,8 +484,7 @@ function CreateUniversityOpportunity() {
                 {searchResults.length === 0 ? (
                   <p>
                     No matching published opportunities
-                    found in this browser. You can
-                    continue to post your opportunity.
+                    found. You can continue to post your opportunity.
                   </p>
                 ) : (
                   <>
@@ -935,6 +935,7 @@ function CreateUniversityOpportunity() {
               type="button"
               variant="secondary"
               onClick={handleSaveDraft}
+              disabled={isSubmitting}
             >
               Save as Draft
             </Button>
@@ -942,8 +943,9 @@ function CreateUniversityOpportunity() {
             <Button
               type="button"
               onClick={handleSubmit}
+              disabled={isSubmitting}
             >
-              Submit Opportunity
+              {isSubmitting ? "Processing..." : "Submit for Review"}
             </Button>
           </div>
         </section>
