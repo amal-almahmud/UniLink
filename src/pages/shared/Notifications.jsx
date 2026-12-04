@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { apiRequest } from "../../api/client";
 import {
   Compass,
   Bookmark,
@@ -113,72 +114,26 @@ const filters = [
   },
 ];
 
-const initialNotifications = [
-  {
-    id: 1,
-    category: "application",
-    title: "Application accepted",
-    message: "Your application to Green AI Team was accepted.",
-    time: "1 hour ago",
-    unread: true,
-  },
-  {
-    id: 2,
-    category: "application",
-    title: "Application rejected",
-    message: "Your application to Data for Good was not selected.",
-    time: "2 days ago",
-    unread: false,
-  },
-  {
-    id: 3,
-    category: "team",
-    title: "New team update",
-    message: "Campus Innovators posted a progress update.",
-    time: "3 days ago",
-    unread: true,
-  },
-  {
-    id: 4,
-    category: "opportunity",
-    title: "Upcoming deadline",
-    message: "Smart Campus applications close in 8 days.",
-    time: "4 days ago",
-    unread: false,
-  },
-  {
-    id: 5,
-    category: "team",
-    title: "Team member removed",
-    message: "Your team membership was updated.",
-    time: "5 days ago",
-    unread: false,
-  },
-  {
-    id: 6,
-    category: "opportunity",
-    title: "Opportunity published",
-    message: "Your university opportunity is now visible.",
-    time: "6 days ago",
-    unread: false,
-  },
-  {
-    id: 7,
-    category: "opportunity",
-    title: "Opportunity withdrawn",
-    message: "The public listing has been removed.",
-    time: "7 days ago",
-    unread: false,
-  },
-  {
-    id: 8,
-    category: "application",
-    title: "Invitation received",
-    message: "Student Success Lab invited you as Data Analyst.",
-    time: "8 days ago",
-    unread: true,
-  },
-];
+function formatNotification(notification) {
+  const titles = {
+    "join-request": "Application Update",
+    team: "Team Update",
+    opportunity: "Opportunity Update",
+    general: "Notification",
+  };
+
+  return {
+    id: notification._id,
+    category:
+      notification.type === "join-request"
+        ? "application"
+        : notification.type,
+    title: titles[notification.type] || "Notification",
+    message: notification.message,
+    time: new Date(notification.createdAt).toLocaleString(),
+    unread: !notification.isRead,
+  };
+}
 
 function getNotificationIcon(category) {
   if (category === "application") {
@@ -195,9 +150,33 @@ function getNotificationIcon(category) {
 function Notifications({ userName = "Student Name" }) {
   const [activeArea, setActiveArea] = useState("Find a Team");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [notifications, setNotifications] =
-    useState(initialNotifications);
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
+  const [updating, setUpdating] = useState(false);
+  useEffect(() => {
+    async function loadNotifications() {
+      try {
+        const token =
+          sessionStorage.getItem("unilinkToken") ||
+          localStorage.getItem("unilinkToken");
 
+        const result = await apiRequest("/api/notifications", {
+          token,
+        });
+
+        setNotifications(
+          result.notifications.map(formatNotification)
+        );
+      } catch (error) {
+        setApiError(error.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadNotifications();
+  }, []);
   const sidebarItems = sidebarItemsByArea[activeArea];
 
   const visibleNotifications =
@@ -208,19 +187,63 @@ function Notifications({ userName = "Student Name" }) {
             notification.category === activeFilter
         );
 
-  function markAsRead(id) {
-    setNotifications((currentNotifications) =>
-      currentNotifications.map((notification) =>
-        notification.id === id
-          ? {
-              ...notification,
-              unread: false,
-            }
-          : notification
-      )
-    );
-  }
+  async function markAsRead(id) {
+    if (updating) return;
 
+    setUpdating(true);
+    setApiError("");
+
+    try {
+      const token =
+        sessionStorage.getItem("unilinkToken") ||
+        localStorage.getItem("unilinkToken");
+
+      await apiRequest(`/api/notifications/${id}/read`, {
+        method: "PUT",
+        token,
+      });
+
+      setNotifications((currentNotifications) =>
+        currentNotifications.map((notification) =>
+          notification.id === id
+            ? { ...notification, unread: false }
+            : notification
+        )
+      );
+    } catch (error) {
+      setApiError(error.message);
+    } finally {
+      setUpdating(false);
+    }
+  }
+  async function markAllAsRead() {
+    if (updating) return;
+
+    setUpdating(true);
+    setApiError("");
+
+    try {
+      const token =
+        sessionStorage.getItem("unilinkToken") ||
+        localStorage.getItem("unilinkToken");
+
+      await apiRequest("/api/notifications/read-all", {
+        method: "PUT",
+        token,
+      });
+
+      setNotifications((currentNotifications) =>
+        currentNotifications.map((notification) => ({
+          ...notification,
+          unread: false,
+        }))
+      );
+    } catch (error) {
+      setApiError(error.message);
+    } finally {
+      setUpdating(false);
+    }
+  }
   return (
     <DashboardLayout
       sidebarItems={sidebarItems}
@@ -231,7 +254,18 @@ function Notifications({ userName = "Student Name" }) {
       <section className="notifications-page">
         <header className="notifications-heading">
           <h1>Notifications</h1>
-
+          <button
+          type="button"
+          className="notifications-tab"
+          onClick={markAllAsRead}
+          disabled={
+            loading ||
+            updating ||
+            !notifications.some((notification) => notification.unread)
+          }
+        >
+          Mark All as Read
+        </button>
           <p>
             Stay informed about applications, teams, and
             opportunities.
@@ -260,7 +294,10 @@ function Notifications({ userName = "Student Name" }) {
             </button>
           ))}
         </div>
-
+        {loading && <p>Loading notifications...</p>}
+        {apiError && (
+          <p style={{ color: "red" }}>{apiError}</p>
+        )}
         <section className="notifications-list">
           {visibleNotifications.map((notification) => {
             const Icon = getNotificationIcon(
@@ -277,6 +314,7 @@ function Notifications({ userName = "Student Name" }) {
                 type="button"
                 key={notification.id}
                 onClick={() => markAsRead(notification.id)}
+                disabled={updating}
               >
                 <span className="notification-row-icon">
                   <Icon size={22} />
@@ -302,7 +340,7 @@ function Notifications({ userName = "Student Name" }) {
             );
           })}
 
-          {visibleNotifications.length === 0 && (
+          {!loading && !apiError && visibleNotifications.length === 0 && (
             <div className="notifications-empty">
               <h2>No notifications</h2>
               <p>
