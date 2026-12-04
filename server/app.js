@@ -4,6 +4,7 @@ import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
+import opportunityRoutes from "./routes/opportunityRoutes.js";
 
 const app = express();
 
@@ -23,7 +24,7 @@ app.use(
   "/api/notifications",
   notificationRoutes,
 );
-
+app.use("/api/opportunities", opportunityRoutes);
 app.get("/api/health", (request, response) => {
   response.status(200).json({
     success: true,
