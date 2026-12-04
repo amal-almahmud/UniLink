@@ -1,4 +1,16 @@
 import Opportunity from "../models/Opportunity.js";
+import { createNotification } from "./notificationController.js";
+async function notifyPublisher(userId, message) {
+  try {
+    await createNotification(
+      userId,
+      message,
+      "opportunity"
+    );
+  } catch (error) {
+    console.error("Notification error:", error.message);
+  }
+}
 const allowedFields = [
   "title",
   "description",
@@ -206,6 +218,12 @@ export async function createOpportunity(request, response) {
       ...data,
       createdBy: request.user._id,
     });
+    if (opportunity.status === "published") {
+      await notifyPublisher(
+        request.user._id,
+        `Your opportunity "${opportunity.title}" has been published successfully.`
+      );
+    }
 
     return response.status(201).json({
       success: true,
@@ -435,7 +453,21 @@ export async function updateOpportunity(request, response) {
       });
     }
 
+    const previousStatus = opportunity.status;
+
     Object.assign(opportunity, updatedData);
+
+    await opportunity.save();
+
+    if (
+      previousStatus === "draft" &&
+      opportunity.status === "published"
+    ) {
+      await notifyPublisher(
+        request.user._id,
+        `Your opportunity "${opportunity.title}" has been published successfully.`
+      );
+    }
 
     await opportunity.save();
 
@@ -537,6 +569,10 @@ export async function withdrawOpportunity(request, response) {
     opportunity.status = "withdrawn";
 
     await opportunity.save();
+    await notifyPublisher(
+      request.user._id,
+      `Your opportunity "${opportunity.title}" has been withdrawn.`
+    );
 
     return response.status(200).json({
       success: true,
