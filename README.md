@@ -1,27 +1,33 @@
 # UniLink
 
-
 ## About UniLink
-UniLink is a platform designed to connect KFUPM students with university opportunities and suitable teammates. Students can explore and save opportunities, find or create teams, and track their applications and invitations in one organized place. It also enables team leaders to manage members and applications, while authorized publishers can share academic, research, and extracurricular opportunities with students.
 
-### Phase 5: Back-End Implementation
+UniLink is a platform designed to connect KFUPM students with university opportunities and suitable teammates. Students can explore opportunities, find or create teams, and track their applications and invitations. Team leaders can manage members and applications, while publishers can share academic, research, and extracurricular opportunities with students.
 
-Phase 5 adds a Node.js and Express.js backend connected to MongoDB. The application now supports authentication, users, notifications, teams, and Team Seeker join requests through protected REST APIs. Selected React pages communicate with the backend and display stored database records.
+## Phase 5: Back-End Implementation
+
+Phase 5 focuses on developing a Node.js and Express.js backend connected to MongoDB, implementing RESTful APIs, and integrating the existing React frontend with the backend.
+
+The backend supports authentication, user profiles, notifications, team management, join requests, and university opportunity management. It includes JWT authentication, request validation, authorization, and error handling.
 
 ## Features
 
-- User registration and login
-- Forgot and reset password pages
+- User registration, login, and logout
 - Student dashboard
 - Notifications
 - Student profile and settings
 - Browse and save opportunities
 - Find or create a team
 - Manage team applications and members
-- Publish university opportunities
+- Submit and track join requests
+- Search existing university opportunities
+- Create, publish, edit, withdraw, and delete opportunities
+- Save opportunities as drafts
 - Responsive interface for different screen sizes
 
 ## Technologies Used
+
+### Frontend
 
 - React
 - Vite
@@ -29,102 +35,52 @@ Phase 5 adds a Node.js and Express.js backend connected to MongoDB. The applicat
 - CSS
 - React Router
 - Lucide React
+
+### Backend
+
 - Node.js
 - Express.js
 - MongoDB
 - Mongoose
-- JSON Web Token authentication
+- JSON Web Token (JWT)
 - bcrypt
-Exact dependency versions are available in `package.json`.
+- dotenv
+- CORS
 
-## Installation
+Exact dependency versions are available in the frontend and backend `package.json` files.
 
-1. Clone the repository: 
+## Installation and Setup
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/amal-almahmud/UniLink.git
-```
-
-2. Open the project directory:
-
-```bash
 cd UniLink
 ```
 
-3. Install the dependencies:
+### 2. Install dependencies
+
+Frontend:
 
 ```bash
 npm install
 ```
 
-4. Start the development server:
-
-```bash
-npm run dev
-```
-
-5. Open the local URL displayed in the terminal.
-
-
-## Usage
-
-1. Start the application using `npm run dev`.
-2. Open the local URL displayed in the terminal.
-3. Use a KFUPM university email to test the login and registration forms.
-4. Navigate between the Team Seeker, Team Leader, and Opportunity Publisher areas from the dashboard.
-5. Test forms, dropdown menus, buttons, validation messages, and navigation links.
-
-
-
-## Project Structure
-
-```text
-UniLink/
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   │   └── common/
-│   ├── layouts/
-│   ├── pages/
-│   │   ├── auth/
-│   │   ├── opportunityPublisher/
-│   │   ├── shared/
-│   │   ├── teamLeader/
-│   │   └── teamSeeker/
-│   ├── App.css
-│   ├── App.jsx
-│   ├── index.css
-│   └── main.jsx
-├── .gitignore
-├── AI_USAGE.md
-├── eslint.config.js
-├── index.html
-├── package.json
-└── README.md
-```
-
-## Back-End Setup
-
-1. Install the frontend dependencies:
-
-```bash
-npm install
-```
-
-2. Install the backend dependencies:
+Backend:
 
 ```bash
 npm --prefix server install
 ```
 
-3. Create `server/.env` from `server/.env.example`.
+### 3. Configure environment variables
+
+Create `server/.env` from `server/.env.example`:
 
 ```bash
 cp server/.env.example server/.env
 ```
 
-4. Set these environment variables in `server/.env`:
+Configure the following variables:
 
 ```dotenv
 PORT=5000
@@ -133,27 +89,177 @@ JWT_SECRET=your_jwt_secret
 CLIENT_URL=http://localhost:5173
 ```
 
-Never commit `server/.env` or share its values publicly.
+Create a `.env.local` file in the project root:
 
-5. Start the backend:
+```dotenv
+VITE_API_URL=http://localhost:5000
+```
+
+The frontend API URL must match the backend port. Never commit sensitive environment variables or credentials to GitHub.
+
+### 4. Start the backend
 
 ```bash
 npm --prefix server run dev
 ```
 
-6. In another terminal, start the frontend:
+### 5. Start the frontend
+
+Open another terminal in the project root:
 
 ```bash
 npm run dev
 ```
 
-The frontend runs at `http://localhost:5173`. The backend uses the port configured in `server/.env`.
+- Frontend: http://localhost:5173
+- Backend: http://localhost:5000
+- Health endpoint: http://localhost:5000/api/health
 
-## Team Management API
+## Usage
 
-All team routes require the following header:
+1. Start both the frontend and backend servers.
+2. Open the frontend URL.
+3. Log in using a registered KFUPM university email and password.
+4. Navigate between the Team Seeker, Team Leader, and Opportunity Publisher areas.
+5. Use the available features to manage teams, applications, profiles, notifications, and opportunities.
+6. Log out when finished.
 
+## API Documentation
+
+**Base URL:** `http://localhost:5000`
+
+Protected endpoints require a valid JWT token:
+
+```http
 Authorization: Bearer <token>
+```
+
+The frontend stores the JWT under the `unilinkToken` key in sessionStorage or localStorage, depending on the Remember Me option. Both storage locations are cleared on logout.
+
+### Authentication API
+
+**Contributor: Amal Almahmud**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Register a new user |
+| POST | `/api/auth/login` | Authenticate a user and return a JWT token |
+
+#### Register
+
+Required information includes `fullName`, `email`, `password`, `confirmPassword`, `major`, `academicLevel`, and `acceptedTerms`.
+
+Example response — `201 Created`:
+
+```json
+{
+  "success": true,
+  "message": "Account created successfully",
+  "token": "JWT_TOKEN",
+  "user": {}
+}
+```
+
+Status codes: `201`, `400`, `409`, `500`.
+
+#### Login
+
+Example request:
+
+```json
+{
+  "email": "student@kfupm.edu.sa",
+  "password": "examplePassword"
+}
+```
+
+Example response — `200 OK`:
+
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "token": "JWT_TOKEN",
+  "user": {}
+}
+```
+
+Status codes: `200`, `400`, `401`, `500`.
+
+### User Profile API
+
+**Contributor: Amal Almahmud**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/users/me` | Retrieve the authenticated user's profile |
+| PUT | `/api/users/me` | Update the authenticated user's profile |
+
+Example update request:
+
+```json
+{
+  "fullName": "Example Student",
+  "major": "Computer Science",
+  "academicLevel": "junior"
+}
+```
+
+Example update response — `200 OK`:
+
+```json
+{
+  "success": true,
+  "message": "Profile updated successfully",
+  "user": {}
+}
+```
+
+Status codes: `200`, `400`, `401`, `500`.
+
+### Notifications API
+
+**Contributor: Amal Almahmud**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/notifications` | Retrieve user notifications |
+| PUT | `/api/notifications/:id/read` | Mark one notification as read |
+| PUT | `/api/notifications/read-all` | Mark all notifications as read |
+
+Example response for retrieving notifications:
+
+```json
+{
+  "success": true,
+  "notifications": []
+}
+```
+
+Example response for marking one notification as read:
+
+```json
+{
+  "success": true,
+  "message": "Notification marked as read",
+  "notification": {}
+}
+```
+
+Example response for marking all notifications as read:
+
+```json
+{
+  "success": true,
+  "message": "All notifications marked as read"
+}
+```
+
+Status codes: `200`, `401`, `404`, `500`.
+
+### Team Management API
+
+**Contributor: Daniah Aljufri**
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -165,25 +271,37 @@ Authorization: Bearer <token>
 | PATCH | `/api/teams/:id/members/:userId/role` | Update a member role |
 | DELETE | `/api/teams/:id/members/:userId` | Remove a team member |
 
-Team creation uses `teamName`, `projectTitle`, `course`, `section`, `maxMembers`, and `progress`.
+Example creation request:
 
-Team updates, deletion, role changes, and member removal are restricted to the team leader. Protected routes return `401 Unauthorized` when no valid JWT is provided.
-
-## Team Seeker Join Request API
-
-All join-request routes require this header:
-
-```http
-Authorization: Bearer <token>
+```json
+{
+  "teamName": "UniLink Team",
+  "projectTitle": "University Platform",
+  "course": "SWE 363",
+  "section": "01",
+  "maxMembers": 5,
+  "progress": 0
+}
 ```
 
-### Submit a Join Request
+Successful response — `201 Created`, containing the created team, leader, and member information.
 
-```http
-POST /api/join-requests
-```
+Team updates, deletion, role changes, and member removal are restricted to the team leader.
 
-Example request body:
+Status codes: `200`, `201`, `400`, `401`, `403`, `404`, `500`.
+
+### Team Seeker Join Request API
+
+**Contributor: Sara Almugbel**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/join-requests` | Submit a join request |
+| GET | `/api/join-requests/me` | Retrieve the authenticated user's join requests |
+
+#### Submit a Join Request
+
+Example request:
 
 ```json
 {
@@ -196,11 +314,7 @@ Example request body:
 }
 ```
 
-Successful response:
-
-```http
-201 Created
-```
+Example response — `201 Created`:
 
 ```json
 {
@@ -214,25 +328,9 @@ Successful response:
 }
 ```
 
-Possible errors include:
+#### Retrieve My Join Requests
 
-- `400 Bad Request` for invalid or incomplete application data
-- `401 Unauthorized` when authentication is missing or invalid
-- `404 Not Found` when the team does not exist
-- `409 Conflict` when the student already applied to the team
-- `500 Internal Server Error` when the application cannot be processed
-
-### Retrieve My Join Requests
-
-```http
-GET /api/join-requests/me
-```
-
-Successful response:
-
-```http
-200 OK
-```
+Example response — `200 OK`:
 
 ```json
 {
@@ -254,34 +352,150 @@ Successful response:
   ]
 }
 ```
+
+Duplicate applications are rejected with `409 Conflict`.
+
+Status codes: `200`, `201`, `400`, `401`, `404`, `409`, `500`.
+
+### Opportunity Publisher API
+
+**Contributor: Sara Almulhim**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/opportunities` | Create an opportunity or save a draft |
+| GET | `/api/opportunities` | Retrieve and search published opportunities |
+| GET | `/api/opportunities/mine` | Retrieve the user's own opportunities |
+| GET | `/api/opportunities/:id` | Retrieve opportunity details |
+| PUT | `/api/opportunities/:id` | Update an opportunity |
+| PATCH | `/api/opportunities/:id/withdraw` | Withdraw a published opportunity |
+| DELETE | `/api/opportunities/:id` | Delete an opportunity |
+
+Example creation request:
+
+```json
+{
+  "title": "Python Workshop",
+  "description": "A programming workshop for KFUPM students.",
+  "category": "Technology",
+  "opportunityType": "Workshop",
+  "status": "draft"
+}
+```
+
+Successful response — `201 Created`, containing the saved opportunity.
+
+Example search request:
+
+```http
+GET /api/opportunities?title=Python&opportunityType=Workshop
+```
+
+Supported search parameters are `title`, `keywords`, and `opportunityType`.
+
+Required fields, URLs, dates, and ownership are validated. Incomplete opportunities can be saved as drafts, while withdrawn opportunities cannot be edited. Users can only update, withdraw, or delete their own opportunities.
+
+Status codes: `200`, `201`, `400`, `401`, `403`, `404`, `500`.
+
+### Health API
+
+`GET /api/health`
+
+Example response — `200 OK`:
+
+```json
+{
+  "success": true,
+  "message": "UniLink API is running"
+}
+```
+
+### HTTP Status Codes
+
+| Code | Description |
+|---|---|
+| 200 | Successful request |
+| 201 | Resource created successfully |
+| 400 | Invalid request or input |
+| 401 | Missing or invalid authentication |
+| 403 | Access forbidden |
+| 404 | Resource not found |
+| 409 | Resource conflict |
+| 500 | Internal server error |
+
+## Project Structure
+
+```text
+UniLink/
+├── public/
+├── src/
+│   ├── api/
+│   ├── assets/
+│   ├── components/
+│   │   └── common/
+│   ├── layouts/
+│   ├── pages/
+│   │   ├── auth/
+│   │   ├── opportunityPublisher/
+│   │   ├── shared/
+│   │   ├── teamLeader/
+│   │   └── teamSeeker/
+│   ├── App.css
+│   ├── App.jsx
+│   ├── index.css
+│   └── main.jsx
+├── server/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── .env.example
+│   ├── app.js
+│   ├── server.js
+│   └── package.json
+├── .gitignore
+├── AI_USAGE.md
+├── index.html
+├── package.json
+└── README.md
+```
+
 ## Testing
 
-The frontend was tested by:
+Testing activities include:
 
-- Running the Vite development server
-- Opening and reviewing all available pages
-- Testing navigation links and buttons
-- Checking the browser console for errors
-- Running the production build command
+- RESTful API testing using Postman.
+- Request validation and error handling.
+- JWT authentication and ownership checks.
+- MongoDB data persistence.
+- Frontend and backend integration.
+- Login, token storage, and logout verification.
+- Browser functionality and navigation testing.
+- Production build verification.
 
+To verify the frontend production build:
+
+```bash
+npm run build
+```
 
 ## Team Members and Roles
 
-- Amal Almahmud — Authentication, shared pages, reusable components, routing, and integration
-- Daniah Aljufri — Team Leader pages and interactions
-- Sara Almugbel — Team Seeker pages and interactions
-- Sara Almulhim — Opportunity Publisher pages and interactions
-
+- Amal Almahmud — Authentication, user management, notifications, shared pages, and reusable components.
+- Daniah Aljufri — Team Leader functionality and team management APIs.
+- Sara Almugbel — Team Seeker functionality and join request APIs.
+- Sara Almulhim — Opportunity Publisher functionality, opportunity APIs, and final integration.
 
 ## Figma Reference
 
 The frontend implementation was developed based on the UniLink Figma prototype.
 
-- [View the UniLink Figma prototype](https://www.figma.com/make/zHkBNT7qbisBhUq4T4j5DQ/UniLink-Prototype-Development?t=ycZocVSHWSlreaYb-20&fullscreen=1)
-
+[View the UniLink Figma prototype](https://www.figma.com/make/zHkBNT7qbisBhUq4T4j5DQ/UniLink-Prototype-Development?t=ycZocVSHWSlreaYb-20&fullscreen=1)
 
 ## Notes
 
-- This repository contains the Phase 4 frontend and Phase 5 backend implementation.
 - Backend-integrated pages retrieve and store data through protected REST APIs.
-- Additional prototype pages may still use sample data until their corresponding APIs are integrated.
+- Some prototype pages may still use sample data.
+- Sensitive credentials must not be committed to GitHub.
+- AI tool usage and contributions are documented in `AI_USAGE.md`.
