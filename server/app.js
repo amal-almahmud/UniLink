@@ -5,6 +5,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import teamRoutes from "./routes/teamRoutes.js";
+import joinRequestRoutes from "./routes/joinRequestRoutes.js";
 
 const app = express();
 
@@ -26,10 +27,9 @@ app.use(
 );
 app.use("/api/teams", teamRoutes);
 app.use(
-  "/api/notifications",
-  notificationRoutes,
+  "/api/join-requests",
+  joinRequestRoutes,
 );
-app.use("/api/teams", teamRoutes);
 
 app.get("/api/health", (request, response) => {
   response.status(200).json({
