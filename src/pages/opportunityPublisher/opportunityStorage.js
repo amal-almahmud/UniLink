@@ -1,62 +1,110 @@
-const STORAGE_KEY = "unilink_publisher_opportunities";
+const API_URL = "http://localhost:5000/api/opportunities";
+function getToken() {
+  return sessionStorage.getItem("token") ||
+    localStorage.getItem("token");
+}
 
-export const getPublisherOpportunities = () => {
-  const saved = localStorage.getItem(STORAGE_KEY);
+async function apiRequest(path = "", options = {}) {
+  const token = getToken();
 
-  return saved ? JSON.parse(saved) : [];
-};
+  if (!token) {
+    throw new Error("Authentication is required.");
+  }
 
-export const savePublisherOpportunity = (formData, status) => {
-  const opportunities = getPublisherOpportunities();
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  });
 
-  const newOpportunity = {
-    ...formData,
-    id: crypto.randomUUID(),
-    status: status,
-    createdAt: new Date().toISOString(),
-  };
+  const data = await response.json();
 
-  const updatedOpportunities = [...opportunities, newOpportunity];
-
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(updatedOpportunities)
-  );
-
-  return newOpportunity;
-};
-
-export const updatePublisherOpportunity = (id, updatedData) => {
-    const opportunities = getPublisherOpportunities();
-  
-    const opportunityExists = opportunities.some(
-      (opportunity) => opportunity.id === id
+  if (!response.ok) {
+    const error = new Error(
+      data.message || "Something went wrong."
     );
-  
-    if (!opportunityExists) {
-      throw new Error("Opportunity not found.");
+
+    error.details = data.errors || {};
+    error.status = response.status;
+
+    throw error;
+  }
+
+  return data;
+}
+
+function formatOpportunity(opportunity) {
+  return {
+    ...opportunity,
+    id: opportunity._id,
+    eventDate: opportunity.eventDate
+      ? opportunity.eventDate.slice(0, 10)
+      : "",
+    registrationDeadline: opportunity.registrationDeadline
+      ? opportunity.registrationDeadline.slice(0, 10)
+      : "",
+  };
+}
+
+export async function getPublisherOpportunities() {
+  const data = await apiRequest("/mine");
+
+  return data.opportunities.map(formatOpportunity);
+}
+
+export async function searchPublisherOpportunities(filters = {}) {
+  const params = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      params.set(key, value);
     }
-  
-    const updatedOpportunities = opportunities.map((opportunity) => {
-      if (opportunity.id === id) {
-        return {
-          ...opportunity,
-          ...updatedData,
-          id: opportunity.id,
-          status: updatedData.status ?? opportunity.status,
-          createdAt: opportunity.createdAt,
-          updatedAt: new Date().toISOString(),
-        };
-      }
-  
-      return opportunity;
-    });
-  
-    
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(updatedOpportunities)
-    );
-  
-  };
-  
+  }
+
+  const data = await apiRequest(`?${params.toString()}`);
+
+  return data.opportunities.map(formatOpportunity);
+}
+
+export async function getPublisherOpportunityById(id) {
+  const data = await apiRequest(`/${id}`);
+
+  return formatOpportunity(data.opportunity);
+}
+
+export async function savePublisherOpportunity(formData, status) {
+  const data = await apiRequest("", {
+    method: "POST",
+    body: JSON.stringify({
+      ...formData,
+      status,
+    }),
+  });
+
+  return formatOpportunity(data.opportunity);
+}
+
+export async function updatePublisherOpportunity(id, updatedData) {
+  const data = await apiRequest(`/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(updatedData),
+  });
+
+  return formatOpportunity(data.opportunity);
+}
+
+export async function withdrawPublisherOpportunity(id) {
+  const data = await apiRequest(`/${id}/withdraw`, {
+    method: "PATCH",
+  });
+
+  return formatOpportunity(data.opportunity);
+}
+
+export async function deletePublisherOpportunity(id) {
+  return await apiRequest(`/${id}`, {
+    method: "DELETE",
+  });
+}

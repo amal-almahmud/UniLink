@@ -2,16 +2,36 @@ import "./PublishedOpportunityDetails.css";
 import { Link, useParams } from "react-router";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import opportunityPublisherSidebarItems from "./opportunityPublisherSidebarItems";
-import { getPublisherOpportunities } from "./opportunityStorage";
-
+import { getPublisherOpportunityById } from "./opportunityStorage";
+import { useState, useEffect } from "react";
 function PublishedOpportunityDetails() {
   const { id } = useParams();
 
-  const opportunities = getPublisherOpportunities();
+  const [opportunity, setOpportunity] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const opportunity = opportunities.find(
-    (item) => item.id === id
-  );
+  useEffect(() => {
+    async function loadOpportunity() {
+      setLoading(true);
+      setError("");
+      setOpportunity(null);
+
+      try {
+        const data = await getPublisherOpportunityById(id);
+
+        setOpportunity(data);
+      } catch (error) {
+        setError(
+          error.message || "Unable to retrieve opportunity."
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadOpportunity();
+  }, [id]);
 
   const isValidWebLink = (value) => {
     try {
@@ -34,7 +54,11 @@ function PublishedOpportunityDetails() {
         >
             ← Back to My Posted Opportunities
         </Link>
-        {opportunity ? (
+        {loading ? (
+        <p>Loading opportunity details...</p>
+         ) : error ? (
+        <p role="alert">{error}</p>
+         ) : opportunity ? (
           <>
             <h1>{opportunity.title || "Untitled Opportunity"}</h1>
 
