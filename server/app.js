@@ -5,6 +5,7 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import opportunityRoutes from "./routes/opportunityRoutes.js";
+import teamRoutes from "./routes/teamRoutes.js";
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use(
   notificationRoutes,
 );
 app.use("/api/opportunities", opportunityRoutes);
+app.use("/api/teams", teamRoutes);
 app.get("/api/health", (request, response) => {
   response.status(200).json({
     success: true,
