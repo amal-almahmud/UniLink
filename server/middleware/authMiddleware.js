@@ -42,7 +42,7 @@ export async function protect(
     request.user = user;
 
     next();
-  } catch (error) {
+    } catch {
     return response.status(401).json({
       success: false,
       message: "Invalid or expired token",

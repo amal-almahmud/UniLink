@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
+import { apiRequest } from "../../api/client";
 import "./Login.css";
 
 function Login() {
@@ -15,7 +16,7 @@ function Login() {
     password: "",
   });
 
-  function handleSubmit(event) {
+    async function handleSubmit(event)  {
     event.preventDefault();
 
     const newErrors = {
@@ -40,8 +41,29 @@ function Login() {
 
     setErrors(newErrors);
 
-    if (!newErrors.email && !newErrors.password) {
+        if (newErrors.email || newErrors.password) return;
+
+    try {
+      const result = await apiRequest("/api/auth/login", {
+        method: "POST",
+        body: { email: email.trim(), password },
+      });
+
+      if (!result.token) {
+        throw new Error("Login did not return a session token.");
+      }
+
+      if (rememberMe) {
+        sessionStorage.removeItem("unilinkToken");
+        localStorage.setItem("unilinkToken", result.token);
+      } else {
+        localStorage.removeItem("unilinkToken");
+        sessionStorage.setItem("unilinkToken", result.token);
+      }
+
       navigate("/dashboard");
+    } catch (error) {
+      setErrors({ email: "", password: error.message });
     }
   }
 
