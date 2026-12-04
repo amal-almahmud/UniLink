@@ -292,7 +292,7 @@ export async function getOpportunities(request, response) {
       count: opportunities.length,
       opportunities,
     });
-  } catch (error) {
+  } catch {
     return response.status(500).json({
       success: false,
       message: "Unable to retrieve opportunities",
@@ -326,7 +326,7 @@ export async function getMyOpportunities(request, response) {
       count: opportunities.length,
       opportunities,
     });
-  } catch (error) {
+  } catch {
     return response.status(500).json({
       success: false,
       message: "Unable to retrieve your opportunities",
