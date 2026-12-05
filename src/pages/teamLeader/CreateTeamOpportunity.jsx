@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { Plus, Trash2 } from "lucide-react";
 
 import DashboardLayout from "../../layouts/DashboardLayout";
 import teamLeaderSidebarItems from "./teamLeaderSidebarItems";
+import { apiRequest } from "../../api/client";
 import "./CreateTeamOpportunity.css";
 
 const initialOpportunity = {
   title: "",
-  opportunityType: "",
+  opportunityType: "Academic",
   deadline: "",
   description: "",
   goals: "",
@@ -17,16 +17,23 @@ const initialOpportunity = {
 const initialRole = {
   title: "",
   skills: "",
-  experience: "",
   members: 1,
 };
 
-function CreateTeamOpportunity() {
+function getToken() {
+  return (
+    localStorage.getItem("unilinkToken") ||
+    sessionStorage.getItem("unilinkToken")
+  );
+}
+
+export default function CreateTeamOpportunity() {
   const navigate = useNavigate();
 
   const [step, setStep] = useState(1);
-  const [opportunity, setOpportunity] =
-    useState(initialOpportunity);
+  const [opportunity, setOpportunity] = useState(
+    initialOpportunity,
+  );
   const [role, setRole] = useState(initialRole);
   const [roles, setRoles] = useState([]);
   const [message, setMessage] = useState("");
@@ -53,46 +60,63 @@ function CreateTeamOpportunity() {
     setMessage("");
   };
 
-  const isOpportunityValid =
+  const isValid =
     opportunity.title.trim() &&
-    opportunity.opportunityType &&
     opportunity.deadline &&
     opportunity.description.trim() &&
     opportunity.goals.trim();
 
-  const goToRoles = () => {
-    if (!isOpportunityValid) {
-      setMessage("Please complete all required fields.");
-      return;
-    }
-
-    setMessage("");
-    setStep(2);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const saveDraft = () => {
+  const saveOpportunity = async (status) => {
     if (!opportunity.title.trim()) {
       setMessage("Enter an opportunity title first.");
       return;
     }
 
-    setMessage("Draft saved successfully.");
+    try {
+      await apiRequest("/api/opportunities", {
+        method: "POST",
+        token: getToken(),
+        body: {
+          title: opportunity.title.trim(),
+          description: `${opportunity.description.trim()}
+
+Goals: ${opportunity.goals.trim()}`,
+          category: "Academic",
+          opportunityType: opportunity.opportunityType,
+          registrationDeadline: opportunity.deadline,
+          eventDate: opportunity.deadline,
+          eventLocation: "KFUPM",
+          academicLevel: "Both",
+          officialSource: "https://www.kfupm.edu.sa",
+          status,
+        },
+      });
+
+      setMessage(
+        status === "published"
+          ? "Opportunity published successfully."
+          : "Draft saved successfully.",
+      );
+
+      if (status === "published") {
+        navigate("/my-opportunities");
+      }
+    } catch (error) {
+      setMessage(error.message);
+    }
   };
 
   const addRole = () => {
     if (!role.title.trim() || !role.skills.trim()) {
-      setMessage(
-        "Enter a role title and required skills."
-      );
+      setMessage("Enter a role title and required skills.");
       return;
     }
 
     setRoles((current) => [
       ...current,
       {
-        id: Date.now(),
         ...role,
+        members: Number(role.members),
       },
     ]);
 
@@ -100,22 +124,10 @@ function CreateTeamOpportunity() {
     setMessage("Role added successfully.");
   };
 
-  const publishOpportunity = () => {
-    if (roles.length === 0) {
-      setMessage(
-        "Add at least one role before publishing."
-      );
-      return;
-    }
-
-    navigate("/my-opportunities");
-  };
-
   return (
     <DashboardLayout
-      sidebarItems={teamLeaderSidebarItems}
       activeArea="Manage a Team"
-      studentName="[Student Name]"
+      sidebarItems={teamLeaderSidebarItems}
     >
       <section className="team-opportunity-page">
         <header className="opportunity-page-heading">
@@ -130,7 +142,7 @@ function CreateTeamOpportunity() {
           <button
             className="outline-button"
             type="button"
-            onClick={saveDraft}
+            onClick={() => saveOpportunity("draft")}
           >
             Save as Draft
           </button>
@@ -142,25 +154,21 @@ function CreateTeamOpportunity() {
             className={step === 1 ? "step-active" : ""}
             onClick={() => setStep(1)}
           >
-            <b>1</b>
-            Opportunity Details
+            1 Opportunity Details
           </button>
 
           <button
             type="button"
             className={step === 2 ? "step-active" : ""}
-            onClick={() => {
-              if (isOpportunityValid) {
-                setStep(2);
-              } else {
-                setMessage(
-                  "Complete the opportunity details first."
-                );
-              }
-            }}
+            onClick={() =>
+              isValid
+                ? setStep(2)
+                : setMessage(
+                    "Complete the opportunity details first.",
+                  )
+            }
           >
-            <b>2</b>
-            Required Roles
+            2 Required Roles
           </button>
         </div>
 
@@ -188,24 +196,16 @@ function CreateTeamOpportunity() {
                   value={opportunity.opportunityType}
                   onChange={updateOpportunity}
                 >
-                  <option value="">
-                    Select opportunity type
+                  <option value="Academic">Academic</option>
+                  <option value="Technology">Technology</option>
+                  <option value="Student Activities">
+                    Student Activities
                   </option>
-                  <option value="Course Project">
-                    Course Project
+                  <option value="Career Development">
+                    Career Development
                   </option>
-                  <option value="Research Activity">
-                    Research Activity
-                  </option>
-                  <option value="Competition">
-                    Competition
-                  </option>
-                  <option value="Hackathon">
-                    Hackathon
-                  </option>
-                  <option value="University Initiative">
-                    University Initiative
-                  </option>
+                  <option value="Hackathon">Hackathon</option>
+                  <option value="Competition">Competition</option>
                 </select>
               </label>
 
@@ -246,7 +246,13 @@ function CreateTeamOpportunity() {
               <button
                 className="primary-button"
                 type="button"
-                onClick={goToRoles}
+                onClick={() =>
+                  isValid
+                    ? setStep(2)
+                    : setMessage(
+                        "Please complete all required fields.",
+                      )
+                }
               >
                 Continue
               </button>
@@ -254,19 +260,9 @@ function CreateTeamOpportunity() {
               <button
                 className="outline-button"
                 type="button"
-                onClick={saveDraft}
+                onClick={() => saveOpportunity("draft")}
               >
                 Save as Draft
-              </button>
-
-              <button
-                className="text-button"
-                type="button"
-                onClick={() =>
-                  navigate("/my-opportunities")
-                }
-              >
-                Cancel
               </button>
             </div>
           </div>
@@ -293,18 +289,8 @@ function CreateTeamOpportunity() {
                   name="skills"
                   value={role.skills}
                   onChange={updateRole}
-                  placeholder="Figma, user research, communication"
+                  placeholder="Figma, communication"
                   rows="4"
-                />
-              </label>
-
-              <label>
-                Preferred Experience
-                <input
-                  name="experience"
-                  value={role.experience}
-                  onChange={updateRole}
-                  placeholder="Previous project experience"
                 />
               </label>
 
@@ -325,37 +311,19 @@ function CreateTeamOpportunity() {
               type="button"
               onClick={addRole}
             >
-              <Plus size={18} />
               Add Role
             </button>
 
             <div className="added-roles-list">
-              {roles.map((item) => (
-                <div className="added-role" key={item.id}>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <p>{item.skills}</p>
-                    <small>
-                      {item.members} member
-                      {item.members > 1 ? "s" : ""}
-                    </small>
-                  </div>
-
-                  <button
-                    className="danger-action"
-                    type="button"
-                    onClick={() =>
-                      setRoles((current) =>
-                        current.filter(
-                          (roleItem) =>
-                            roleItem.id !== item.id
-                        )
-                      )
-                    }
-                  >
-                    <Trash2 size={16} />
-                    Remove
-                  </button>
+              {roles.map((item, index) => (
+                <div
+                  className="added-role"
+                  key={`${item.title}-${index}`}
+                >
+                  <strong>{item.title}</strong>
+                  <span>
+                    {item.skills} ({item.members} members)
+                  </span>
                 </div>
               ))}
             </div>
@@ -372,19 +340,15 @@ function CreateTeamOpportunity() {
               <button
                 className="primary-button"
                 type="button"
-                onClick={publishOpportunity}
-              >
-                Publish Opportunity
-              </button>
-
-              <button
-                className="text-button"
-                type="button"
                 onClick={() =>
-                  navigate("/my-opportunities")
+                  roles.length
+                    ? saveOpportunity("published")
+                    : setMessage(
+                        "Add at least one role before publishing.",
+                      )
                 }
               >
-                Cancel
+                Publish Opportunity
               </button>
             </div>
           </div>
@@ -393,5 +357,3 @@ function CreateTeamOpportunity() {
     </DashboardLayout>
   );
 }
-
-export default CreateTeamOpportunity;
