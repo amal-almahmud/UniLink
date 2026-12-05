@@ -95,8 +95,9 @@ My Publisher implementation was merged into `main` through PR #19. I also integr
 
 | ID | Tool (model) | Date | Purpose | Files affected | Modifications and verification |
 | --- | --- | --- | --- | --- | --- |
-| C02 | ChatGPT (GPT-6.2) | 3–4 December 2026 | Backend development, frontend integration, debugging, testing, and final integration | Opportunity Publisher files, shared sidebar, and project documentation | Adapted AI suggestions and verified functionality using Postman, browser testing, production build, and JWT authentication testing |
-| A02 | ChatGPT (GPT-6.2) | 4 December 2026 | Documenting implementation and verification evidence | Opportunity Publisher implementation and final integration evidence | Reviewed and organized implementation screenshots, API testing results, Git commits, and pull request evidence |
+| C02 | ChatGPT (GPT-6.2) | 3–4 December 2026 | Backend development, frontend integration, debugging, testing, and final project integration | Opportunity Publisher, Registration, Profile, Notifications, shared components, and documentation | Adapted AI suggestions and verified functionality using Postman, browser testing, MongoDB, JWT authentication, and production build checks |
+| A02 | ChatGPT (GPT-6.2) | 4 December 2026 | Documenting implementation and verification evidence | Opportunity Publisher and shared feature integration | Reviewed and organized implementation screenshots, API testing results, browser testing, Git commits, and pull request evidence |
+
 
 ### Evidence IDs
 

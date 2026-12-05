@@ -24,6 +24,12 @@ The backend supports authentication, user profiles, notifications, team manageme
 - Create, publish, edit, withdraw, and delete opportunities
 - Save opportunities as drafts
 - Responsive interface for different screen sizes
+- Integrating the registration form with the existing authentication API
+- Extending the user schema and profile controller to support additional profile fields
+- Connecting profile retrieval and updating to MongoDB
+- Connecting the Notifications page to existing backend APIs
+- Implementing automatic notifications for opportunity publishing and withdrawal
+- Testing registration, profile persistence, and notification functionality
 
 ## Technologies Used
 
