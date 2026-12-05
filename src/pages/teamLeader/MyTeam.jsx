@@ -13,7 +13,7 @@ function getToken() {
   );
 }
 
-function getCurrentUserId() {
+function getUserId() {
   try {
     const token = getToken();
 
@@ -46,7 +46,7 @@ export default function MyTeam() {
         token: getToken(),
       });
 
-      const currentUserId = getCurrentUserId();
+      const currentUserId = getUserId();
 
       const currentTeam = (result.teams || []).find(
         (item) =>
@@ -95,11 +95,7 @@ export default function MyTeam() {
   };
 
   const removeMember = async (member) => {
-    const confirmed = window.confirm(
-      "Remove this member from the team?",
-    );
-
-    if (!confirmed) {
+    if (!window.confirm("Remove this member?")) {
       return;
     }
 
@@ -191,7 +187,7 @@ export default function MyTeam() {
               <tr>
                 <th>Name</th>
                 <th>Major</th>
-                <th>Assigned Role</th>
+                <th>Role</th>
                 <th>Join Date</th>
                 <th>Status</th>
                 <th>Actions</th>
@@ -215,7 +211,6 @@ export default function MyTeam() {
                     </td>
 
                     <td>{member.user?.major || "—"}</td>
-
                     <td>{member.role}</td>
 
                     <td>
@@ -276,14 +271,9 @@ export default function MyTeam() {
         {selectedMember && (
           <div className="role-modal-overlay">
             <div className="role-modal">
-              <h2>Change member role</h2>
-
-              <label htmlFor="assigned-role">
-                Assigned Role
-              </label>
+              <h2>Change Member Role</h2>
 
               <input
-                id="assigned-role"
                 value={role}
                 onChange={(event) =>
                   setRole(event.target.value)
