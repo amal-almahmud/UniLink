@@ -6,7 +6,9 @@ import userRoutes from "./routes/userRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import opportunityRoutes from "./routes/opportunityRoutes.js";
 import teamRoutes from "./routes/teamRoutes.js";
+import teamOpportunityRoutes from "./routes/teamOpportunityRoutes.js";
 import joinRequestRoutes from "./routes/joinRequestRoutes.js";
+
 
 const app = express();
 
@@ -28,6 +30,10 @@ app.use(
 );
 app.use("/api/opportunities", opportunityRoutes);
 app.use("/api/teams", teamRoutes);
+app.use(
+  "/api/team-opportunities",
+  teamOpportunityRoutes,
+);
 app.use(
   "/api/join-requests",
   joinRequestRoutes,

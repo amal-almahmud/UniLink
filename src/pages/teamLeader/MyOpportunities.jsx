@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
 
 import DashboardLayout from "../../layouts/DashboardLayout";
 import teamLeaderSidebarItems from "./teamLeaderSidebarItems";
 import { apiRequest } from "../../api/client";
 import "./MyOpportunities.css";
 
-const tabs = ["All", "Drafts", "Open", "Withdrawn"];
+const tabs = ["All", "Drafts", "Published", "Withdrawn"];
 
 function getToken() {
   return (
@@ -17,37 +16,26 @@ function getToken() {
 
 function displayStatus(status) {
   if (status === "draft") return "Draft";
-  if (status === "published") return "Open";
+  if (status === "published") return "Published";
   if (status === "withdrawn") return "Withdrawn";
   return status;
 }
 
 export default function MyOpportunities() {
-  const navigate = useNavigate();
-
   const [rows, setRows] = useState([]);
   const [activeTab, setActiveTab] = useState("All");
-  const [selectedOpportunity, setSelectedOpportunity] =
-    useState(null);
+  const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
 
-  const [editForm, setEditForm] = useState({
-    title: "",
-    opportunityType: "",
-    description: "",
-    registrationDeadline: "",
-    eventDate: "",
-    status: "draft",
-  });
+  const [editForm, setEditForm] = useState(null);
 
   const loadOpportunities = async () => {
     try {
       setLoading(true);
-      setMessage("");
 
       const result = await apiRequest(
-        "/api/opportunities/mine",
+        "/api/team-opportunities/mine",
         {
           token: getToken(),
         },
@@ -74,43 +62,34 @@ export default function MyOpportunities() {
       return rows;
     }
 
-    const expectedStatus =
+    const status =
       activeTab === "Drafts"
         ? "draft"
-        : activeTab === "Open"
+        : activeTab === "Published"
           ? "published"
           : "withdrawn";
 
-    return rows.filter(
-      (opportunity) =>
-        opportunity.status === expectedStatus,
-    );
+    return rows.filter((item) => item.status === status);
   }, [activeTab, rows]);
 
-  const openEditModal = (opportunity) => {
-    setSelectedOpportunity(opportunity);
+  const openEdit = (opportunity) => {
+    setSelected(opportunity);
 
     setEditForm({
       title: opportunity.title || "",
       opportunityType:
         opportunity.opportunityType || "Academic",
+      deadline: opportunity.deadline
+        ? opportunity.deadline.slice(0, 10)
+        : "",
       description: opportunity.description || "",
-      registrationDeadline: opportunity.registrationDeadline
-        ? opportunity.registrationDeadline.slice(0, 10)
-        : "",
-      eventDate: opportunity.eventDate
-        ? opportunity.eventDate.slice(0, 10)
-        : "",
+      goals: opportunity.goals || "",
+      roles: opportunity.roles || [],
       status: opportunity.status || "draft",
     });
   };
 
-  const closeEditModal = () => {
-    setSelectedOpportunity(null);
-    setMessage("");
-  };
-
-  const updateEditForm = (event) => {
+  const updateField = (event) => {
     const { name, value } = event.target;
 
     setEditForm((current) => ({
@@ -119,62 +98,45 @@ export default function MyOpportunities() {
     }));
   };
 
+  const updateRole = (index, field, value) => {
+    setEditForm((current) => ({
+      ...current,
+      roles: current.roles.map((role, roleIndex) =>
+        roleIndex === index
+          ? {
+              ...role,
+              [field]:
+                field === "numberOfMembers"
+                  ? Number(value)
+                  : value,
+            }
+          : role,
+      ),
+    }));
+  };
+
   const saveEdit = async () => {
     try {
       const result = await apiRequest(
-        `/api/opportunities/${selectedOpportunity._id}`,
+        `/api/team-opportunities/${selected._id}`,
         {
           method: "PUT",
           token: getToken(),
-          body: {
-            title: editForm.title,
-            description: editForm.description,
-            category: "Academic",
-            opportunityType: editForm.opportunityType,
-            registrationDeadline:
-              editForm.registrationDeadline,
-            eventDate: editForm.eventDate,
-            eventLocation: "KFUPM",
-            academicLevel: "Both",
-            officialSource:
-              "https://www.kfupm.edu.sa",
-            status: editForm.status,
-          },
+          body: editForm,
         },
       );
 
-      setRows((currentRows) =>
-        currentRows.map((item) =>
-          item._id === selectedOpportunity._id
+      setRows((current) =>
+        current.map((item) =>
+          item._id === selected._id
             ? result.opportunity
             : item,
         ),
       );
 
-      closeEditModal();
-    } catch (error) {
-      setMessage(error.message);
-    }
-  };
-
-  const deleteOpportunity = async (id) => {
-    const confirmed = window.confirm(
-      "Delete this opportunity?",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    try {
-      await apiRequest(`/api/opportunities/${id}`, {
-        method: "DELETE",
-        token: getToken(),
-      });
-
-      setRows((currentRows) =>
-        currentRows.filter((item) => item._id !== id),
-      );
+      setSelected(null);
+      setEditForm(null);
+      setMessage("Team opportunity updated successfully.");
     } catch (error) {
       setMessage(error.message);
     }
@@ -183,17 +145,36 @@ export default function MyOpportunities() {
   const withdrawOpportunity = async (id) => {
     try {
       const result = await apiRequest(
-        `/api/opportunities/${id}/withdraw`,
+        `/api/team-opportunities/${id}/withdraw`,
         {
           method: "PATCH",
           token: getToken(),
         },
       );
 
-      setRows((currentRows) =>
-        currentRows.map((item) =>
+      setRows((current) =>
+        current.map((item) =>
           item._id === id ? result.opportunity : item,
         ),
+      );
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
+  const deleteOpportunity = async (id) => {
+    if (!window.confirm("Delete this team opportunity?")) {
+      return;
+    }
+
+    try {
+      await apiRequest(`/api/team-opportunities/${id}`, {
+        method: "DELETE",
+        token: getToken(),
+      });
+
+      setRows((current) =>
+        current.filter((item) => item._id !== id),
       );
     } catch (error) {
       setMessage(error.message);
@@ -208,22 +189,11 @@ export default function MyOpportunities() {
       <section className="my-opportunities-page">
         <header className="opportunities-heading">
           <div>
-            <h1>My Opportunities</h1>
+            <h1>My Team Opportunities</h1>
             <p>
-              Create, update, and manage your team
-              opportunities.
+              Create and manage opportunities for your team.
             </p>
           </div>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() =>
-              navigate("/create-team-opportunity")
-            }
-          >
-            Create Opportunity
-          </button>
         </header>
 
         <div className="opportunity-tabs">
@@ -246,13 +216,13 @@ export default function MyOpportunities() {
         )}
 
         {loading ? (
-          <p>Loading opportunities...</p>
+          <p>Loading team opportunities...</p>
         ) : (
           <div className="opportunities-table-wrapper">
             <table className="opportunities-table">
               <thead>
                 <tr>
-                  <th>Opportunity Title</th>
+                  <th>Title</th>
                   <th>Type</th>
                   <th>Deadline</th>
                   <th>Status</th>
@@ -272,11 +242,9 @@ export default function MyOpportunities() {
                     </td>
 
                     <td>
-                      {opportunity.registrationDeadline
-                        ? new Date(
-                            opportunity.registrationDeadline,
-                          ).toLocaleDateString()
-                        : "—"}
+                      {new Date(
+                        opportunity.deadline,
+                      ).toLocaleDateString()}
                     </td>
 
                     <td>
@@ -292,7 +260,7 @@ export default function MyOpportunities() {
                         <button
                           type="button"
                           onClick={() =>
-                            openEditModal(opportunity)
+                            openEdit(opportunity)
                           }
                         >
                           Edit
@@ -334,7 +302,7 @@ export default function MyOpportunities() {
                       colSpan="5"
                       className="empty-row"
                     >
-                      No opportunities in this category.
+                      No team opportunities found.
                     </td>
                   </tr>
                 )}
@@ -343,70 +311,17 @@ export default function MyOpportunities() {
           </div>
         )}
 
-        {selectedOpportunity && (
-          <div
-            className="modal-backdrop"
-            onClick={closeEditModal}
-          >
-            <div
-              className="modal-card"
-              onClick={(event) =>
-                event.stopPropagation()
-              }
-            >
-              <button
-                type="button"
-                className="modal-close"
-                onClick={closeEditModal}
-              >
-                ×
-              </button>
-
-              <h2>Edit Opportunity</h2>
+        {selected && editForm && (
+          <div className="modal-backdrop">
+            <div className="modal-card">
+              <h2>Edit Team Opportunity</h2>
 
               <label>
                 Title
                 <input
                   name="title"
                   value={editForm.title}
-                  onChange={updateEditForm}
-                />
-              </label>
-
-              <label>
-                Opportunity Type
-                <select
-                  name="opportunityType"
-                  value={editForm.opportunityType}
-                  onChange={updateEditForm}
-                >
-                  <option value="Academic">
-                    Academic
-                  </option>
-                  <option value="Technology">
-                    Technology
-                  </option>
-                  <option value="Student Activities">
-                    Student Activities
-                  </option>
-                  <option value="Career Development">
-                    Career Development
-                  </option>
-                  <option value="Hackathon">
-                    Hackathon
-                  </option>
-                  <option value="Competition">
-                    Competition
-                  </option>
-                </select>
-              </label>
-
-              <label>
-                Description
-                <textarea
-                  name="description"
-                  value={editForm.description}
-                  onChange={updateEditForm}
+                  onChange={updateField}
                 />
               </label>
 
@@ -414,13 +329,70 @@ export default function MyOpportunities() {
                 Deadline
                 <input
                   type="date"
-                  name="registrationDeadline"
-                  value={
-                    editForm.registrationDeadline
-                  }
-                  onChange={updateEditForm}
+                  name="deadline"
+                  value={editForm.deadline}
+                  onChange={updateField}
                 />
               </label>
+
+              <label>
+                Description
+                <textarea
+                  name="description"
+                  value={editForm.description}
+                  onChange={updateField}
+                />
+              </label>
+
+              <label>
+                Goals
+                <textarea
+                  name="goals"
+                  value={editForm.goals}
+                  onChange={updateField}
+                />
+              </label>
+
+              <h3>Roles</h3>
+
+              {editForm.roles.map((role, index) => (
+                <div className="form-grid" key={role._id || index}>
+                  <input
+                    value={role.title}
+                    onChange={(event) =>
+                      updateRole(
+                        index,
+                        "title",
+                        event.target.value,
+                      )
+                    }
+                  />
+
+                  <input
+                    value={role.skills}
+                    onChange={(event) =>
+                      updateRole(
+                        index,
+                        "skills",
+                        event.target.value,
+                      )
+                    }
+                  />
+
+                  <input
+                    type="number"
+                    min="1"
+                    value={role.numberOfMembers}
+                    onChange={(event) =>
+                      updateRole(
+                        index,
+                        "numberOfMembers",
+                        event.target.value,
+                      )
+                    }
+                  />
+                </div>
+              ))}
 
               <div className="modal-actions">
                 <button
@@ -434,7 +406,10 @@ export default function MyOpportunities() {
                 <button
                   type="button"
                   className="outline-button"
-                  onClick={closeEditModal}
+                  onClick={() => {
+                    setSelected(null);
+                    setEditForm(null);
+                  }}
                 >
                   Cancel
                 </button>
