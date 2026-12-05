@@ -40,7 +40,23 @@ const userSchema = new mongoose.Schema(
         "senior",
       ],
     },
+    skills: {
+  type: String,
+  trim: true,
+  default: "",
+    },
 
+    interests: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    experience: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     acceptedTerms: {
       type: Boolean,
       required: true,

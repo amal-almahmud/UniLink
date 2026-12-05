@@ -1,114 +1,184 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+
 import DashboardLayout from "../../layouts/DashboardLayout";
 import teamLeaderSidebarItems from "./teamLeaderSidebarItems";
+import { apiRequest } from "../../api/client";
 import "./MyOpportunities.css";
 
-const opportunities = [
-  {
-    id: 1,
-    title: "AI-Based Smart Campus Assistant",
-    type: "Course Project",
-    deadline: "30 Apr 2026",
-    applications: 4,
-    status: "Open",
-    description:
-      "Design an intelligent assistant that helps KFUPM students navigate campus services and academic resources.",
-    goals:
-      "Investigate a real campus challenge using responsible AI and build a clear working concept.",
-  },
-  {
-    id: 2,
-    title: "AI Interface Research Group",
-    type: "Research Activity",
-    deadline: "12 May 2026",
-    applications: 0,
-    status: "Draft",
-    description:
-      "Explore responsible machine learning models that identify patterns in student learning and engagement.",
-    goals:
-      "Study student success patterns and communicate research findings.",
-  },
-  {
-    id: 3,
-    title: "Campus Service Redesign",
-    type: "Competition",
-    deadline: "10 Mar 2026",
-    applications: 8,
-    status: "Completed",
-    description:
-      "Redesign a campus service experience and present an improved student-centered solution.",
-    goals:
-      "Improve usability, accessibility, and student satisfaction.",
-  },
-];
+const tabs = ["All", "Drafts", "Published", "Withdrawn"];
 
-const tabs = [
-  "All",
-  "Drafts",
-  "Open",
-  "Closed",
-  "Completed",
-  "Withdrawn",
-];
+function getToken() {
+  return (
+    localStorage.getItem("unilinkToken") ||
+    sessionStorage.getItem("unilinkToken")
+  );
+}
+
+function displayStatus(status) {
+  if (status === "draft") return "Draft";
+  if (status === "published") return "Published";
+  if (status === "withdrawn") return "Withdrawn";
+  return status;
+}
 
 export default function MyOpportunities() {
-  const navigate = useNavigate();
-
+  const [rows, setRows] = useState([]);
   const [activeTab, setActiveTab] = useState("All");
-  const [rows, setRows] = useState(opportunities);
-  const [selectedOpportunity, setSelectedOpportunity] = useState(null);
-  const [modalType, setModalType] = useState(null);
-  const [newStatus, setNewStatus] = useState("");
+  const [selected, setSelected] = useState(null);
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const [editForm, setEditForm] = useState(null);
+
+  const loadOpportunities = async () => {
+    try {
+      setLoading(true);
+
+      const result = await apiRequest(
+        "/api/team-opportunities/mine",
+        {
+          token: getToken(),
+        },
+      );
+
+      setRows(result.opportunities || []);
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      loadOpportunities();
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, []);
 
   const filteredRows = useMemo(() => {
     if (activeTab === "All") {
       return rows;
     }
 
-    const status = activeTab.replace("s", "");
+    const status =
+      activeTab === "Drafts"
+        ? "draft"
+        : activeTab === "Published"
+          ? "published"
+          : "withdrawn";
 
-    return rows.filter(
-      (opportunity) =>
-        opportunity.status.toLowerCase() === status.toLowerCase(),
-    );
+    return rows.filter((item) => item.status === status);
   }, [activeTab, rows]);
 
-  const openModal = (type, opportunity) => {
-    setModalType(type);
-    setSelectedOpportunity(opportunity);
+  const openEdit = (opportunity) => {
+    setSelected(opportunity);
+
+    setEditForm({
+      title: opportunity.title || "",
+      opportunityType:
+        opportunity.opportunityType || "Academic",
+      deadline: opportunity.deadline
+        ? opportunity.deadline.slice(0, 10)
+        : "",
+      description: opportunity.description || "",
+      goals: opportunity.goals || "",
+      roles: opportunity.roles || [],
+      status: opportunity.status || "draft",
+    });
   };
 
-  const closeModal = () => {
-    setModalType(null);
-    setSelectedOpportunity(null);
-    setNewStatus("");
+  const updateField = (event) => {
+    const { name, value } = event.target;
+
+    setEditForm((current) => ({
+      ...current,
+      [name]: value,
+    }));
   };
 
-  const confirmWithdraw = () => {
-    setRows((currentRows) =>
-      currentRows.map((opportunity) =>
-        opportunity.id === selectedOpportunity.id
-          ? { ...opportunity, status: "Withdrawn" }
-          : opportunity,
+  const updateRole = (index, field, value) => {
+    setEditForm((current) => ({
+      ...current,
+      roles: current.roles.map((role, roleIndex) =>
+        roleIndex === index
+          ? {
+              ...role,
+              [field]:
+                field === "numberOfMembers"
+                  ? Number(value)
+                  : value,
+            }
+          : role,
       ),
-    );
-
-    closeModal();
+    }));
   };
 
-  const confirmStatusChange = () => {
-    if (!newStatus) return;
+  const saveEdit = async () => {
+    try {
+      const result = await apiRequest(
+        `/api/team-opportunities/${selected._id}`,
+        {
+          method: "PUT",
+          token: getToken(),
+          body: editForm,
+        },
+      );
 
-    setRows((currentRows) =>
-      currentRows.map((opportunity) =>
-        opportunity.id === selectedOpportunity.id
-          ? { ...opportunity, status: newStatus }
-          : opportunity,
-      ),
-    );
+      setRows((current) =>
+        current.map((item) =>
+          item._id === selected._id
+            ? result.opportunity
+            : item,
+        ),
+      );
 
-    closeModal();
+      setSelected(null);
+      setEditForm(null);
+      setMessage("Team opportunity updated successfully.");
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
+  const withdrawOpportunity = async (id) => {
+    try {
+      const result = await apiRequest(
+        `/api/team-opportunities/${id}/withdraw`,
+        {
+          method: "PATCH",
+          token: getToken(),
+        },
+      );
+
+      setRows((current) =>
+        current.map((item) =>
+          item._id === id ? result.opportunity : item,
+        ),
+      );
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+
+  const deleteOpportunity = async (id) => {
+    if (!window.confirm("Delete this team opportunity?")) {
+      return;
+    }
+
+    try {
+      await apiRequest(`/api/team-opportunities/${id}`, {
+        method: "DELETE",
+        token: getToken(),
+      });
+
+      setRows((current) =>
+        current.filter((item) => item._id !== id),
+      );
+    } catch (error) {
+      setMessage(error.message);
+    }
   };
 
   return (
@@ -119,19 +189,11 @@ export default function MyOpportunities() {
       <section className="my-opportunities-page">
         <header className="opportunities-heading">
           <div>
-            <h1>My Opportunities</h1>
+            <h1>My Team Opportunities</h1>
             <p>
-              Create, update, and manage your team opportunities.
+              Create and manage opportunities for your team.
             </p>
           </div>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => navigate("/create-team-opportunity")}
-          >
-            Create Opportunity
-          </button>
         </header>
 
         <div className="opportunity-tabs">
@@ -139,7 +201,9 @@ export default function MyOpportunities() {
             <button
               key={tab}
               type="button"
-              className={activeTab === tab ? "active" : ""}
+              className={
+                activeTab === tab ? "active" : ""
+              }
               onClick={() => setActiveTab(tab)}
             >
               {tab}
@@ -147,253 +211,213 @@ export default function MyOpportunities() {
           ))}
         </div>
 
-        <div className="opportunities-table-wrapper">
-          <table className="opportunities-table">
-            <thead>
-              <tr>
-                <th>Opportunity Title</th>
-                <th>Type</th>
-                <th>Deadline</th>
-                <th>Applications</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+        {message && (
+          <p className="form-message">{message}</p>
+        )}
 
-            <tbody>
-              {filteredRows.map((opportunity) => (
-                <tr key={opportunity.id}>
-                  <td className="title-cell">
-                    {opportunity.title}
-                  </td>
-
-                  <td>{opportunity.type}</td>
-                  <td>{opportunity.deadline}</td>
-                  <td>{opportunity.applications}</td>
-
-                  <td>
-                    <span
-                      className={`status-badge status-${opportunity.status.toLowerCase()}`}
-                    >
-                      {opportunity.status}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="opportunity-actions">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openModal("view", opportunity)
-                        }
-                      >
-                        View
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigate(
-                            `/edit-opportunity?id=${opportunity.id}`,
-                          )
-                        }
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigate(
-                            `/applications-management?opportunity=${opportunity.id}`,
-                          )
-                        }
-                      >
-                        Manage Applications
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openModal("status", opportunity)
-                        }
-                      >
-                        Change Status
-                      </button>
-
-                      <button
-                        type="button"
-                        className="danger-action"
-                        onClick={() =>
-                          openModal("withdraw", opportunity)
-                        }
-                      >
-                        Withdraw
-                      </button>
-                    </div>
-                  </td>
+        {loading ? (
+          <p>Loading team opportunities...</p>
+        ) : (
+          <div className="opportunities-table-wrapper">
+            <table className="opportunities-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Type</th>
+                  <th>Deadline</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
+              </thead>
+
+              <tbody>
+                {filteredRows.map((opportunity) => (
+                  <tr key={opportunity._id}>
+                    <td className="title-cell">
+                      {opportunity.title}
+                    </td>
+
+                    <td>
+                      {opportunity.opportunityType}
+                    </td>
+
+                    <td>
+                      {new Date(
+                        opportunity.deadline,
+                      ).toLocaleDateString()}
+                    </td>
+
+                    <td>
+                      <span
+                        className={`status-badge status-${opportunity.status}`}
+                      >
+                        {displayStatus(opportunity.status)}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div className="opportunity-actions">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEdit(opportunity)
+                          }
+                        >
+                          Edit
+                        </button>
+
+                        {opportunity.status ===
+                          "published" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              withdrawOpportunity(
+                                opportunity._id,
+                              )
+                            }
+                          >
+                            Withdraw
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          className="danger-action"
+                          onClick={() =>
+                            deleteOpportunity(
+                              opportunity._id,
+                            )
+                          }
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+
+                {filteredRows.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan="5"
+                      className="empty-row"
+                    >
+                      No team opportunities found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {selected && editForm && (
+          <div className="modal-backdrop">
+            <div className="modal-card">
+              <h2>Edit Team Opportunity</h2>
+
+              <label>
+                Title
+                <input
+                  name="title"
+                  value={editForm.title}
+                  onChange={updateField}
+                />
+              </label>
+
+              <label>
+                Deadline
+                <input
+                  type="date"
+                  name="deadline"
+                  value={editForm.deadline}
+                  onChange={updateField}
+                />
+              </label>
+
+              <label>
+                Description
+                <textarea
+                  name="description"
+                  value={editForm.description}
+                  onChange={updateField}
+                />
+              </label>
+
+              <label>
+                Goals
+                <textarea
+                  name="goals"
+                  value={editForm.goals}
+                  onChange={updateField}
+                />
+              </label>
+
+              <h3>Roles</h3>
+
+              {editForm.roles.map((role, index) => (
+                <div className="form-grid" key={role._id || index}>
+                  <input
+                    value={role.title}
+                    onChange={(event) =>
+                      updateRole(
+                        index,
+                        "title",
+                        event.target.value,
+                      )
+                    }
+                  />
+
+                  <input
+                    value={role.skills}
+                    onChange={(event) =>
+                      updateRole(
+                        index,
+                        "skills",
+                        event.target.value,
+                      )
+                    }
+                  />
+
+                  <input
+                    type="number"
+                    min="1"
+                    value={role.numberOfMembers}
+                    onChange={(event) =>
+                      updateRole(
+                        index,
+                        "numberOfMembers",
+                        event.target.value,
+                      )
+                    }
+                  />
+                </div>
               ))}
 
-              {filteredRows.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="empty-row">
-                    No opportunities in this category.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="primary-button"
+                  onClick={saveEdit}
+                >
+                  Save Changes
+                </button>
 
-        <p className="page-note">
-          View opens the opportunity details. Other actions open their
-          related pages or dialogs.
-        </p>
+                <button
+                  type="button"
+                  className="outline-button"
+                  onClick={() => {
+                    setSelected(null);
+                    setEditForm(null);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
-
-      {selectedOpportunity && modalType === "view" && (
-        <div className="modal-backdrop" onClick={closeModal}>
-          <div
-            className="modal-card opportunity-details-modal"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="modal-close"
-              onClick={closeModal}
-            >
-              ×
-            </button>
-
-            <h2>{selectedOpportunity.title}</h2>
-
-            <p>
-              <strong>Type:</strong>{" "}
-              {selectedOpportunity.type}
-            </p>
-
-            <p>
-              <strong>Deadline:</strong>{" "}
-              {selectedOpportunity.deadline}
-            </p>
-
-            <p>
-              <strong>Status:</strong>{" "}
-              {selectedOpportunity.status}
-            </p>
-
-            <p>
-              <strong>Description:</strong>{" "}
-              {selectedOpportunity.description}
-            </p>
-
-            <p>
-              <strong>Goals:</strong>{" "}
-              {selectedOpportunity.goals}
-            </p>
-
-            <p>
-              <strong>Applications:</strong>{" "}
-              {selectedOpportunity.applications}
-            </p>
-
-            <div className="owner-warning">
-              You manage this opportunity, so applications are not
-              available in owner view.
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedOpportunity && modalType === "status" && (
-        <div className="modal-backdrop" onClick={closeModal}>
-          <div
-            className="modal-card"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="modal-close"
-              onClick={closeModal}
-            >
-              ×
-            </button>
-
-            <h2>Change Opportunity Status</h2>
-
-            <select
-              value={newStatus}
-              onChange={(event) => setNewStatus(event.target.value)}
-            >
-              <option value="">Select new status</option>
-              <option value="Open">Open</option>
-              <option value="Closed">Closed</option>
-              <option value="Completed">Completed</option>
-            </select>
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="primary-button"
-                onClick={confirmStatusChange}
-              >
-                Confirm
-              </button>
-
-              <button
-                type="button"
-                className="outline-button"
-                onClick={closeModal}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {selectedOpportunity && modalType === "withdraw" && (
-        <div className="modal-backdrop" onClick={closeModal}>
-          <div
-            className="modal-card"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="modal-close"
-              onClick={closeModal}
-            >
-              ×
-            </button>
-
-            <h2>Withdraw opportunity?</h2>
-
-            <p>
-              This opportunity will be removed from the active public
-              directory. This action can be reviewed later.
-            </p>
-
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="danger-button"
-                onClick={confirmWithdraw}
-              >
-                Confirm Withdrawal
-              </button>
-
-              <button
-                type="button"
-                className="outline-button"
-                onClick={closeModal}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </DashboardLayout>
   );
 }

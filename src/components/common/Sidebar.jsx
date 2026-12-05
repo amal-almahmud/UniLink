@@ -16,6 +16,11 @@ function Sidebar({
   onClose,
 }) {
   const navigate = useNavigate();
+    function handleLogout() {
+    sessionStorage.removeItem("unilinkToken");
+    localStorage.removeItem("unilinkToken");
+    onClose?.();
+  }
 
   const accountAreaRoutes = {
     "Find a Team": "/find-teams",
@@ -107,7 +112,7 @@ function Sidebar({
 
             return (
               <NavLink
-                key={item.to}
+                key={`${item.to}-${item.label}`}
                 className={({ isActive }) =>
                   `sidebar-link ${
                     isActive ? "sidebar-link--active" : ""
@@ -147,7 +152,7 @@ function Sidebar({
           <NavLink
             className="sidebar-logout"
             to="/login"
-            onClick={onClose}
+            onClick={handleLogout}
           >
             <LogOut size={22} />
             <span>Log Out</span>

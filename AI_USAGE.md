@@ -163,6 +163,110 @@ I reviewed and tested the AI-assisted code, compared the pages with the Figma de
 
 ## Phase 5 – Back-End
 
+# Amal Almahmud
+
+### AI Tools Used
+
+- ChatGPT
+
+### Purpose of Use
+
+- Planning the Express and MongoDB backend structure
+- Explaining models, controllers, routes, and middleware
+- Generating and refining backend code templates
+- Troubleshooting implementation errors
+- Preparing and reviewing API testing commands
+- Reviewing Git and GitHub workflow
+
+### Files Affected
+
+- `server/server.js`
+- `server/app.js`
+- `server/config/db.js`
+- `server/.env.example`
+- `server/package.json`
+- `server/package-lock.json`
+- `.gitignore`
+- `server/models/User.js`
+- `server/controllers/authController.js`
+- `server/routes/authRoutes.js`
+- `server/middleware/authMiddleware.js`
+- `server/controllers/userController.js`
+- `server/routes/userRoutes.js`
+- `server/models/Notification.js`
+- `server/controllers/notificationController.js`
+- `server/routes/notificationRoutes.js`
+
+### Verification
+
+I ran the server, confirmed the MongoDB connection, and tested registration, login, protected profile, and notification APIs using PowerShell requests.
+
+### Usage Log
+
+| ID | Tool (model) | Date | Purpose | Files affected | Modifications and verification |
+| --- | --- | --- | --- | --- | --- |
+| C01 | ChatGPT | 5 December 2026 | Backend planning, technical explanations, troubleshooting, and API testing guidance | Backend structure, authentication, user profile, and notifications | Adapted AI suggestions to UniLink and verified them by running the server and testing the APIs |
+| A01 | ChatGPT | 5 December 2026 | Code generation, refinement, and debugging support | Server configuration, models, controllers, routes, and authentication middleware | Adapted AI-generated backend templates and verified them through MongoDB connection and API testing |
+
+### Evidence IDs
+
+- `C01`
+- `A01`
+
+# Sara Almulhim
+
+### AI Tools Used
+
+- ChatGPT (GPT-6.2)
+
+### Purpose of Use
+
+- Designing the MongoDB opportunity schema
+- Implementing Opportunity Publisher REST APIs
+- Implementing request validation, error handling, and ownership checks
+- Connecting the React frontend to the backend APIs
+- Testing and debugging using Postman and the browser
+- Integrating team branches and resolving merge conflicts
+- Standardizing JWT authentication and API configuration
+- Fixing logout functionality and duplicate navigation keys
+- Reviewing Git and GitHub workflow
+- Updating project documentation
+
+### Files Affected
+
+- `server/models/Opportunity.js`
+- `server/controllers/opportunityController.js`
+- `server/routes/opportunityRoutes.js`
+- `server/app.js`
+- `src/pages/opportunityPublisher/CreateUniversityOpportunity.jsx`
+- `src/pages/opportunityPublisher/EditPublishedOpportunity.jsx`
+- `src/pages/opportunityPublisher/MyPublishedOpportunities.jsx`
+- `src/pages/opportunityPublisher/MyPublishedOpportunities.css`
+- `src/pages/opportunityPublisher/PublishedOpportunityDetails.jsx`
+- `src/pages/opportunityPublisher/opportunityStorage.js`
+- `src/components/common/Sidebar.jsx`
+- `README.md`
+- `AI_USAGE.md`
+
+### Verification
+
+I tested all seven Opportunity Publisher API endpoints using Postman and verified the frontend functionality, including searching, creating, saving drafts, publishing, editing, withdrawing, deleting, and form validation. I confirmed MongoDB data persistence and a successful production build for the Publisher implementation.
+
+My Publisher implementation was merged into `main` through PR #19. I also integrated the team branches, resolved merge conflicts, verified JWT compatibility with the shared login, tested logout, and resolved the duplicate navigation key warning.
+
+### Usage Log
+
+| ID | Tool (model) | Date | Purpose | Files affected | Modifications and verification |
+| --- | --- | --- | --- | --- | --- |
+| C02 | ChatGPT (GPT-6.2) | 3–4 December 2026 | Backend development, frontend integration, debugging, testing, and final project integration | Opportunity Publisher, Registration, Profile, Notifications, shared components, and documentation | Adapted AI suggestions and verified functionality using Postman, browser testing, MongoDB, JWT authentication, and production build checks |
+| A02 | ChatGPT (GPT-6.2) | 4 December 2026 | Documenting implementation and verification evidence | Opportunity Publisher and shared feature integration | Reviewed and organized implementation screenshots, API testing results, browser testing, Git commits, and pull request evidence |
+
+
+### Evidence IDs
+
+- `C02`
+- `A02`
+
 ### Sara Almugbel – Team Seeker
 
 ### AI Tools Used

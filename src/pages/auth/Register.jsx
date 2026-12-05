@@ -1,10 +1,15 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
+import { apiRequest } from "../../api/client";
 import Input from "../../components/common/Input";
 import Select from "../../components/common/Select";
 import Button from "../../components/common/Button";
 import "./Register.css";
 
 function Register() {
+    const navigate = useNavigate();
+    const [submitting, setSubmitting] = useState(false);
+    const [apiError, setApiError] = useState("");
     const [formData, setFormData] = useState({
         fullName: "",
         email: "",
@@ -33,18 +38,19 @@ function Register() {
         }
     }
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
         event.preventDefault();
-
+        if (submitting) return;
+        setApiError("");
         const newErrors = {};
         const universityEmailPattern =
             /^[^\s@]+@kfupm\.edu\.sa$/i;
 
         if (!formData.fullName.trim()) {
             newErrors.fullName = "Full name is required.";
-        } else if (formData.fullName.trim().length < 2) {
+        } else if (formData.fullName.trim().length < 8) {
             newErrors.fullName =
-                "Full name must contain at least 2 characters.";
+                "Full name must contain at least 8 characters.";
         }
 
         if (!formData.email.trim()) {
@@ -90,7 +96,20 @@ function Register() {
         setErrors(newErrors);
 
         if (Object.keys(newErrors).length === 0) {
-            console.log(formData);
+            setSubmitting(true);
+
+            try {
+                await apiRequest("/api/auth/register", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                navigate("/login");
+            } catch (error) {
+                setApiError(error.message);
+            } finally {
+                setSubmitting(false);
+            }
         }
     }
 
@@ -399,11 +418,18 @@ function Register() {
                             )}
                         </div>
 
+                        {apiError && (
+                            <p style={{ color: "red" }}>
+                                {apiError}
+                            </p>
+                        )}
+
                         <Button
                             type="submit"
                             className="register-submit"
+                            disabled={submitting}
                         >
-                            Create Account
+                            {submitting ? "Creating Account..." : "Create Account"}
                         </Button>
 
                         <a

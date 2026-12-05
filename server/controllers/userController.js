@@ -1,28 +1,54 @@
+function formatUser(user) {
+  return {
+    id: user._id,
+    fullName: user.fullName,
+    email: user.email,
+    major: user.major,
+    academicLevel: user.academicLevel,
+    skills: user.skills || "",
+    interests: user.interests || "",
+    experience: user.experience || "",
+  };
+}
+
 export function getProfile(request, response) {
   return response.status(200).json({
     success: true,
-    user: request.user,
+    user: formatUser(request.user),
   });
 }
 
-export async function updateProfile(
-  request,
-  response,
-) {
+export async function updateProfile(request, response) {
   try {
-    const { fullName, major, academicLevel } =
-      request.body;
+    const {
+      fullName,
+      major,
+      academicLevel,
+      skills,
+      interests,
+      experience,
+    } = request.body;
 
-    if (fullName) {
-      request.user.fullName = fullName.trim();
-    }
+    const fields = {
+      fullName,
+      major,
+      academicLevel,
+      skills,
+      interests,
+      experience,
+    };
 
-    if (major) {
-      request.user.major = major.trim();
-    }
+    for (const [field, value] of Object.entries(fields)) {
+      if (value !== undefined) {
+        if (typeof value !== "string") {
+          return response.status(400).json({
+            success: false,
+            message: `Invalid ${field}`,
+          });
+        }
 
-    if (academicLevel) {
-      request.user.academicLevel = academicLevel;
+        request.user[field] = value.trim();
+      }
     }
 
     const updatedUser = await request.user.save();
@@ -30,18 +56,10 @@ export async function updateProfile(
     return response.status(200).json({
       success: true,
       message: "Profile updated successfully",
-      user: {
-        id: updatedUser._id,
-        fullName: updatedUser.fullName,
-        email: updatedUser.email,
-        major: updatedUser.major,
-        academicLevel: updatedUser.academicLevel,
-      },
+      user: formatUser(updatedUser),
     });
   } catch (error) {
-    console.error(
-      `Update profile error: ${error.message}`,
-    );
+    console.error(`Update profile error: ${error.message}`);
 
     if (error.name === "ValidationError") {
       return response.status(400).json({
